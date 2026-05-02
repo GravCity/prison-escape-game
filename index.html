@@ -1,0 +1,3178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <title>Prison Break — Warden Defense</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: radial-gradient(ellipse at top, #1a1a2e 0%, #0d0d1a 60%, #000 100%),
+                  repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 100px),
+                  repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 100px);
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      min-height: 100vh;
+      font-family: 'Arial', sans-serif;
+      color: #ecf0f1; overflow: hidden; user-select: none;
+    }
+    h1 {
+      font-size: 20px; margin-bottom: 10px; letter-spacing: 2px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #74b9ff, #a29bfe, #ff6b9d);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(116,185,255,0.45));
+      animation: titleGlow 4s ease-in-out infinite alternate;
+    }
+    @keyframes titleGlow {
+      from { filter: drop-shadow(0 0 12px rgba(116,185,255,0.4)); }
+      to   { filter: drop-shadow(0 0 22px rgba(255,107,157,0.55)); }
+    }
+    canvas {
+      display: block; background: #1e2733;
+      border: 2px solid rgba(116,185,255,0.3);
+      border-radius: 6px; cursor: crosshair;
+      max-width: 95vw; max-height: 75vh;
+      box-shadow: 0 0 50px rgba(116,185,255,0.25),
+                  0 8px 30px rgba(0,0,0,0.7),
+                  inset 0 0 1px rgba(255,255,255,0.08);
+    }
+    #buildMenu {
+      margin-top: 14px;
+      display: flex; gap: 12px; padding: 10px;
+      background: rgba(20,20,40,0.55);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5),
+                  inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .tower-btn {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 11px;
+      padding: 9px 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border: 2px solid rgba(255,255,255,0.08);
+      border-radius: 9px; cursor: pointer;
+      min-width: 200px; transition: all 0.2s ease;
+    }
+    .tower-btn::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      transition: left 0.55s; pointer-events: none;
+    }
+    .tower-btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.2); }
+    .tower-btn:hover::before { left: 100%; }
+    .tower-btn.selected {
+      border-color: #74b9ff;
+      background: linear-gradient(180deg, rgba(116,185,255,0.28), rgba(116,185,255,0.08));
+      box-shadow: 0 0 28px rgba(116,185,255,0.5),
+                  inset 0 0 22px rgba(116,185,255,0.15);
+    }
+    .tower-btn.broke .tower-cost { color: #e74c3c; animation: shake 0.3s; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); } 75% { transform: translateX(2px); }
+    }
+    .tower-icon {
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; border-radius: 7px;
+      border: 2px solid rgba(0,0,0,0.5);
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4),
+                  inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .tower-info { flex: 1; text-align: right; }
+    .tower-name { font-size: 13px; font-weight: bold; color: #ecf0f1; }
+    .tower-cost { font-size: 12px; color: #f1c40f; margin-top: 2px; transition: color 0.15s; }
+    .tower-key {
+      font-size: 11px; color: #95a5a6; font-family: monospace;
+      background: rgba(0,0,0,0.5);
+      padding: 3px 7px; border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    #hint {
+      margin-top: 10px; font-size: 12px; color: #7f8c8d;
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    }
+    .sep { color: #4a6278; }
+    kbd {
+      background: rgba(52,73,94,0.7); padding: 1px 7px; border-radius: 3px;
+      border: 1px solid #4a6278; color: #ecf0f1;
+      font-family: monospace; font-size: 11px;
+    }
+
+    /* ═══ הגדרות ═══ */
+    .settings-btn {
+      position: absolute; top: 20px; right: 20px; font-size: 30px; cursor: pointer;
+      z-index: 101; filter: drop-shadow(0 0 10px rgba(255,255,255,0.2)); transition: transform 0.2s;
+    }
+    .settings-btn:hover { transform: rotate(45deg) scale(1.1); }
+    .tower-icon img {
+      width: 32px; height: 32px; border-radius: 50%;
+      object-fit: cover; display: block;
+    }
+    .profile-btn {
+      margin: 12px auto 0; padding: 12px 28px; border-radius: 10px; cursor: pointer;
+      background: linear-gradient(180deg, rgba(155,89,182,0.85), rgba(108,52,131,0.95));
+      color: #fff; font-weight: 700; font-size: 15px; font-family: inherit;
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 4px 20px rgba(155,89,182,0.4);
+      transition: all 0.25s; letter-spacing: 1px;
+    }
+    .profile-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(155,89,182,0.6); }
+    .profile-modal {
+      background: rgba(20,20,40,0.96); padding: 30px 36px; border-radius: 16px;
+      border: 1px solid rgba(155,89,182,0.4); text-align: center; min-width: 340px;
+      position: relative;
+    }
+    .profile-modal .close-x {
+      position: absolute; top: 12px; right: 16px; font-size: 22px; cursor: pointer;
+      color: #95a5a6; transition: color 0.2s;
+    }
+    .profile-modal .close-x:hover { color: #e74c3c; }
+    .profile-rank { font-size: 28px; font-weight: 800; margin: 8px 0 2px; }
+    .profile-title { font-size: 14px; color: #9b59b6; letter-spacing: 2px; text-transform: uppercase; }
+    .profile-xp-bar { width: 100%; height: 14px; background: rgba(255,255,255,0.08); border-radius: 7px; margin: 14px 0 6px; overflow: hidden; }
+    .profile-xp-fill { height: 100%; border-radius: 7px; background: linear-gradient(90deg, #9b59b6, #e056fd); transition: width 0.4s; }
+    .profile-xp-text { font-size: 12px; color: #95a5a6; margin-bottom: 18px; }
+    .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+    .profile-stat { background: rgba(255,255,255,0.04); padding: 10px 14px; border-radius: 8px; }
+    .profile-stat .stat-val { font-size: 20px; font-weight: 700; color: #f1c40f; }
+    .profile-stat .stat-lbl { font-size: 11px; color: #95a5a6; text-transform: uppercase; letter-spacing: 1px; }
+    .skill-btn {
+      margin: 8px auto 0; padding: 12px 28px; border-radius: 10px; cursor: pointer;
+      background: linear-gradient(180deg, rgba(46,204,113,0.85), rgba(39,174,96,0.95));
+      color: #fff; font-weight: 700; font-size: 15px; font-family: inherit;
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 4px 20px rgba(46,204,113,0.4);
+      transition: all 0.25s; letter-spacing: 1px;
+    }
+    .skill-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(46,204,113,0.6); }
+    .skill-modal {
+      background: rgba(20,20,40,0.97); padding: 28px 32px; border-radius: 16px;
+      border: 1px solid rgba(46,204,113,0.4); text-align: center; min-width: 380px; max-width: 440px;
+      position: relative;
+      max-height: 85vh; display: flex; flex-direction: column;
+    }
+    #skillCardsContainer {
+      overflow-y: auto; padding-right: 8px;
+      display: flex; flex-direction: column; flex: 1;
+    }
+    #skillCardsContainer::-webkit-scrollbar { width: 5px; }
+    #skillCardsContainer::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 4px; }
+    #skillCardsContainer::-webkit-scrollbar-thumb { background: rgba(46,204,113,0.35); border-radius: 4px; }
+    #skillCardsContainer::-webkit-scrollbar-thumb:hover { background: rgba(46,204,113,0.6); }
+    .skill-modal .close-x {
+      position: absolute; top: 12px; right: 16px; font-size: 22px; cursor: pointer;
+      color: #95a5a6; transition: color 0.2s;
+    }
+    .skill-modal .close-x:hover { color: #e74c3c; }
+    .skill-xp-header { font-size: 14px; color: #f1c40f; margin-bottom: 16px; font-weight: 600; }
+    .skill-card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 14px; text-align: left;
+    }
+    .skill-card .skill-icon { font-size: 28px; flex-shrink: 0; }
+    .skill-card .skill-info { flex: 1; }
+    .skill-card .skill-name { font-weight: 700; font-size: 14px; color: #ecf0f1; margin-bottom: 2px; }
+    .skill-card .skill-desc { font-size: 11px; color: #95a5a6; }
+    .skill-card .skill-lvl { font-size: 11px; color: #2ecc71; margin-top: 3px; font-weight: 600; }
+    .skill-card .skill-upgrade-btn {
+      padding: 8px 14px; border-radius: 6px; cursor: pointer;
+      background: linear-gradient(180deg, #27ae60, #1e8449); color: #fff; font-weight: 700;
+      font-size: 12px; font-family: inherit; border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+    }
+    .skill-card .skill-upgrade-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(39,174,96,0.5); }
+    .skill-card .skill-upgrade-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .settings-box {
+      background: rgba(20,20,40,0.95); padding: 30px; border-radius: 14px;
+      border: 1px solid rgba(116,185,255,0.3); text-align: center; min-width: 320px;
+      display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+    }
+    .settings-box h2 { margin-bottom: 10px; }
+    .settings-row {
+      margin: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 20px;
+    }
+    .settings-row select {
+      padding: 8px 12px; border-radius: 6px; background: rgba(0,0,0,0.5); color: #fff; border: 1px solid rgba(255,255,255,0.2); flex: 1; min-width: 0;
+    }
+    .settings-box .btn { width: 100%; box-sizing: border-box; }
+    .settings-back-btn {
+      padding: 10px 20px; border-radius: 8px; cursor: pointer; width: 100%; box-sizing: border-box;
+      background: linear-gradient(180deg, rgba(231,76,60,0.85), rgba(192,57,43,0.95));
+      color: #fff; font-weight: 700; font-size: 13px; font-family: inherit;
+      border: 1px solid rgba(255,255,255,0.15); transition: all 0.2s; display: none;
+    }
+    .settings-back-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(231,76,60,0.5); }
+
+    /* ═══ Tower Side Panel ═══ */
+    #towerPanel {
+      position: absolute; top: 0; left: -220px;
+      width: 210px; height: 100%;
+      background: rgba(15,15,30,0.92);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid rgba(116,185,255,0.25);
+      border-radius: 8px 0 0 8px;
+      padding: 14px 12px;
+      display: none; flex-direction: column; gap: 10px;
+      font-size: 12px; color: #ccd6e0;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.4);
+      overflow-y: auto; z-index: 50;
+    }
+    #towerPanel.visible { display: flex; }
+    #towerPanel .tp-header {
+      text-align: center; font-weight: 800; font-size: 14px;
+      color: #f1c40f; letter-spacing: 1px;
+      border-bottom: 1px solid rgba(241,196,15,0.25);
+      padding-bottom: 8px;
+    }
+    #towerPanel .tp-stars { text-align: center; font-size: 20px; letter-spacing: 3px; }
+    #towerPanel .tp-sprite { text-align: center; }
+    #towerPanel .tp-sprite img { width: 64px; height: 64px; image-rendering: pixelated; }
+    #towerPanel .tp-stat {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    #towerPanel .tp-stat-label { color: #7f8c8d; font-size: 11px; }
+    #towerPanel .tp-stat-value { color: #ecf0f1; font-weight: 700; font-size: 12px; }
+    #towerPanel .tp-btn {
+      display: block; width: 100%; padding: 10px; margin-top: 4px;
+      border: none; border-radius: 7px; cursor: pointer;
+      font-weight: 700; font-size: 12px; font-family: inherit;
+      color: #fff; transition: all 0.2s; text-align: center;
+    }
+    #towerPanel .tp-btn:hover { transform: translateY(-1px); filter: brightness(1.15); }
+    #towerPanel .tp-btn.upgrade { background: linear-gradient(180deg, #27ae60, #1e8449); }
+    #towerPanel .tp-btn.sell { background: linear-gradient(180deg, #e67e22, #d35400); }
+    #towerPanel .tp-btn.maxed { background: #4a5568; cursor: default; }
+    #towerPanel .tp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    #towerPanel .tp-target {
+      display: flex; gap: 4px; justify-content: center; margin-top: 2px;
+    }
+    #towerPanel .tp-target-btn {
+      padding: 5px 10px; border-radius: 5px; cursor: pointer;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      color: #95a5a6; font-size: 10px; font-weight: 600; transition: all 0.15s;
+    }
+    #towerPanel .tp-target-btn.active {
+      background: rgba(116,185,255,0.25); border-color: #74b9ff; color: #74b9ff;
+    }
+
+    /* ═══ Story Modal ═══ */
+    #storyModal {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.88);
+      justify-content: center; align-items: center;
+      animation: fadeIn 0.5s ease;
+    }
+    #storyModal.show { display: flex; }
+    .story-box {
+      display: flex; gap: 24px; align-items: flex-start;
+      max-width: 720px; width: 90vw;
+      background: linear-gradient(180deg, rgba(30,35,50,0.98), rgba(15,18,28,0.99));
+      border: 2px solid rgba(241,196,15,0.35);
+      border-radius: 18px; padding: 28px 32px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.08);
+      position: relative;
+    }
+    .story-avatar {
+      flex-shrink: 0; width: 120px; height: 120px;
+      border-radius: 50%; border: 3px solid #f1c40f;
+      object-fit: cover;
+      box-shadow: 0 0 25px rgba(241,196,15,0.3);
+    }
+    .story-content { flex: 1; }
+    .story-speaker {
+      font-size: 18px; font-weight: 800; color: #f1c40f;
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 10px;
+      text-shadow: 0 0 12px rgba(241,196,15,0.4);
+    }
+    .story-text {
+      font-size: 15px; color: #dfe6e9; line-height: 1.7;
+      min-height: 90px; font-family: monospace;
+      border-left: 3px solid rgba(241,196,15,0.25);
+      padding-left: 14px;
+    }
+    .story-text .cursor {
+      display: inline-block; width: 2px; height: 16px;
+      background: #f1c40f; margin-left: 2px;
+      animation: blink 0.6s step-end infinite;
+      vertical-align: text-bottom;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .story-start-btn {
+      display: block; margin: 20px auto 0; padding: 14px 40px;
+      background: linear-gradient(180deg, #27ae60, #1e8449);
+      color: #fff; font-size: 16px; font-weight: 800;
+      border: 2px solid rgba(255,255,255,0.15); border-radius: 12px;
+      cursor: pointer; letter-spacing: 2px; text-transform: uppercase;
+      transition: all 0.25s;
+      box-shadow: 0 6px 25px rgba(39,174,96,0.4);
+    }
+    .story-start-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 10px 35px rgba(39,174,96,0.6);
+    }
+    .story-start-btn:disabled {
+      opacity: 0.4; cursor: not-allowed; transform: none;
+    }
+    .story-skip {
+      position: absolute; top: 12px; right: 16px;
+      color: #636e72; font-size: 12px; cursor: pointer;
+      transition: color 0.2s; background: none; border: none;
+      font-family: inherit; letter-spacing: 1px;
+    }
+    .story-skip:hover { color: #dfe6e9; }
+
+    /* ═══ אוברלייז ═══ */
+    .overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at center, rgba(20,20,40,0.92) 0%, rgba(0,0,0,0.97) 80%);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      display: flex; flex-direction: column;
+      justify-content: flex-start; align-items: center;
+      z-index: 100; padding: 40px 20px 40px;
+      animation: fadeIn 0.4s ease;
+      overflow-y: auto;
+    }
+    #mainMenu {
+      background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)),
+                  url('assets/images/cartoon_prison_bg_1777739995448.png') center center / cover no-repeat;
+      animation: fadeIn 0.4s ease, slowZoom 30s ease-in-out infinite alternate;
+    }
+    @keyframes slowZoom {
+      from { background-size: 100% auto; }
+      to   { background-size: 115% auto; }
+    }
+    .overlay.hidden { display: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .overlay::before, .overlay::after {
+      content: ''; position: absolute;
+      left: 0; right: 0; height: 14px;
+      background: repeating-linear-gradient(
+        45deg, #f1c40f 0 14px, #0d0d1a 14px 28px);
+      opacity: 0.35;
+    }
+    .overlay::before { top: 0; }
+    .overlay::after  { bottom: 0; }
+
+    /* לוגו במסך פתיחה — שלט ממוסגר מרחף */
+    @keyframes logoFloat {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        box-shadow:
+          0 0 0 2px rgba(116, 185, 255, 0.6),
+          0 14px 32px rgba(0, 0, 0, 0.6),
+          0 0 32px rgba(116, 185, 255, 0.55);
+      }
+      50% {
+        transform: translateY(-10px) scale(1.012);
+        box-shadow:
+          0 0 0 2px rgba(241, 196, 15, 0.78),
+          0 22px 38px rgba(0, 0, 0, 0.55),
+          0 0 40px rgba(241, 196, 15, 0.6);
+      }
+    }
+    .menu-logo {
+      display: block;
+      max-height: 20vh;
+      max-width: min(340px, 75vw);
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 18px;
+      animation: logoFloat 3.5s ease-in-out infinite;
+      user-select: none;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .hi-score {
+      margin-top: 16px;
+      padding: 7px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #f1c40f;
+      background: rgba(241, 196, 15, 0.08);
+      border: 1px solid rgba(241, 196, 15, 0.35);
+      border-radius: 10px;
+      filter: drop-shadow(0 0 12px rgba(241, 196, 15, 0.45));
+      animation: titleGlow 4s ease-in-out infinite alternate;
+    }
+    .hi-score.empty {
+      color: #95a5a6;
+      filter: none;
+      border-color: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+    }
+
+    .menu-tagline {
+      color: #95a5a6; font-size: 13px;
+      letter-spacing: 7px; text-transform: uppercase;
+      margin-top: 12px; margin-bottom: 16px;
+      border-top: 1px solid rgba(116,185,255,0.25);
+      border-bottom: 1px solid rgba(116,185,255,0.25);
+      padding: 6px 22px;
+    }
+
+    .map-row {
+      display: flex; gap: 12px; justify-content: center; margin-bottom: 12px;
+    }
+    .map-btn {
+      padding: 10px 20px; border-radius: 8px; border: 2px solid rgba(120,130,140,0.4);
+      background: linear-gradient(180deg, rgba(40,45,55,0.9), rgba(25,28,35,0.95));
+      color: #f1c40f; font-family: inherit; font-size: 14px; font-weight: bold;
+      cursor: pointer; transition: all 0.25s ease; letter-spacing: 1px;
+      min-width: 140px; text-align: center;
+      text-shadow: 0 0 8px rgba(241,196,15,0.3);
+    }
+    .map-btn:hover:not(.locked) {
+      border-color: rgba(241,196,15,0.5); background: linear-gradient(180deg, rgba(50,55,65,0.95), rgba(30,33,40,0.98));
+      box-shadow: 0 0 20px rgba(241,196,15,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .map-btn.selected {
+      border-color: #f1c40f; background: linear-gradient(180deg, rgba(60,55,30,0.9), rgba(40,35,15,0.95));
+      box-shadow: 0 0 20px rgba(241,196,15,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .map-btn.locked {
+      opacity: 0.4; cursor: not-allowed;
+      border-color: rgba(255,255,255,0.05); background: rgba(0,0,0,0.3);
+      color: #666;
+    }
+    .map-btn .map-lock { font-size: 11px; color: #95a5a6; margin-top: 4px; }
+
+    .diff-row {
+      display: flex; gap: 16px;
+      flex-wrap: wrap; justify-content: center;
+      margin-top: 0;
+    }
+    .diff-btn {
+      width: 185px; height: 165px;
+      border-radius: 14px;
+      border: 2px solid rgba(120,130,140,0.35);
+      background: linear-gradient(180deg, rgba(40,45,55,0.9), rgba(20,22,30,0.95));
+      cursor: pointer;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center; gap: 6px;
+      transition: all 0.25s ease;
+      color: #ecf0f1; font-family: inherit;
+      position: relative; overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 15px rgba(0,0,0,0.4);
+    }
+    .diff-btn::before {
+      content: ''; position: absolute; top: 0; left: -120%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+      transition: left 0.6s;
+    }
+    .diff-btn:hover::before { left: 120%; }
+    .diff-btn:hover { transform: translateY(-5px) scale(1.02); }
+    .diff-btn.easy:hover   { border-color: #2ecc71; box-shadow: 0 10px 32px rgba(46,204,113,0.5); }
+    .diff-btn.normal:hover { border-color: #f1c40f; box-shadow: 0 10px 32px rgba(241,196,15,0.5); }
+    .diff-btn.hard:hover   { border-color: #e74c3c; box-shadow: 0 10px 32px rgba(231,76,60,0.6); }
+    .diff-icon { font-size: 40px; filter: drop-shadow(0 0 8px currentColor); }
+    .diff-name { font-size: 20px; font-weight: 800; letter-spacing: 3px; }
+    .diff-stats { font-size: 11px; color: #95a5a6; line-height: 1.5; text-align: center; }
+    .diff-extra { font-size: 10px; color: #e74c3c; margin-top: 2px; }
+
+    .menu-credits {
+      margin-top: 18px;
+      color: #4a6278; font-size: 11px; letter-spacing: 3px;
+    }
+
+    .end-content { text-align: center; max-width: 540px; padding: 30px; }
+    .end-title {
+      font-size: clamp(48px, 9vw, 96px);
+      font-weight: 900; letter-spacing: 5px;
+      animation: titleGlow 2s ease-in-out infinite alternate;
+      background: linear-gradient(180deg, #e74c3c, #922b21);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 30px rgba(231,76,60,0.8));
+    }
+    .end-stats {
+      font-size: 16px; color: #ecf0f1;
+      margin: 28px 0 14px;
+      padding: 18px 24px;
+      background: rgba(0,0,0,0.4);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      line-height: 1.9;
+    }
+    .end-stats strong { color: #f1c40f; font-weight: 800; }
+    .end-score-big {
+      display: block;
+      font-size: 36px;
+      color: #f1c40f;
+      letter-spacing: 4px;
+      filter: drop-shadow(0 0 16px rgba(241,196,15,0.55));
+      margin: 6px 0;
+    }
+    .new-record {
+      display: block;
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 3px;
+      color: #f1c40f;
+      filter: drop-shadow(0 0 10px rgba(241,196,15,0.6));
+      animation: titleGlow 1s ease-in-out infinite alternate;
+    }
+
+    .end-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+    .btn {
+      padding: 14px 32px; font-size: 15px; font-weight: 700;
+      letter-spacing: 2px; cursor: pointer;
+      border-radius: 10px; font-family: inherit;
+      transition: all 0.2s; color: #fff;
+      border: 2px solid rgba(255,255,255,0.18);
+    }
+    .btn.primary {
+      background: linear-gradient(180deg, #74b9ff, #4a90c8);
+      box-shadow: 0 8px 25px rgba(116,185,255,0.4);
+    }
+    .btn.primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 35px rgba(116,185,255,0.6);
+    }
+    .btn.secondary { background: linear-gradient(180deg, #34495e, #2c3e50); }
+    .btn.secondary:hover { background: linear-gradient(180deg, #4a6278, #34495e); }
+  </style>
+</head>
+<body>
+
+  <div id="settingsBtn" class="settings-btn">⚙️</div>
+
+  <div id="profileModal" class="overlay hidden" style="background: rgba(0,0,0,0.88); z-index: 210;">
+    <div class="profile-modal">
+      <span class="close-x" id="closeProfileBtn">✖</span>
+      <div style="font-size:36px;margin-bottom:4px;">🏆</div>
+      <div class="profile-rank" id="profileRank">Level 1</div>
+      <div class="profile-title" id="profileTitle">שומר מתחיל</div>
+      <div class="profile-xp-bar"><div class="profile-xp-fill" id="profileXpFill" style="width:0%"></div></div>
+      <div class="profile-xp-text" id="profileXpText">0 / 100 XP</div>
+      <div class="profile-stats">
+        <div class="profile-stat"><div class="stat-val" id="pKills">0</div><div class="stat-lbl">🗡 Kills</div></div>
+        <div class="profile-stat"><div class="stat-val" id="pBosses">0</div><div class="stat-lbl">👑 Bosses</div></div>
+        <div class="profile-stat"><div class="stat-val" id="pMaxWave">0</div><div class="stat-lbl">🌊 Max Wave</div></div>
+        <div class="profile-stat"><div class="stat-val" id="pGames">0</div><div class="stat-lbl">🎮 Games</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="overlay hidden" style="background: rgba(0,0,0,0.85); z-index: 200;">
+    <div class="settings-box">
+      <h2 data-i18n="settingsTitle" style="margin-bottom:12px;">הגדרות</h2>
+      <div class="settings-row">
+        <label data-i18n="langLabel">שפה / Language:</label>
+        <select id="langSelect">
+          <option value="en">English</option>
+          <option value="he">עברית</option>
+          <option value="ru">Русский</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <label data-i18n="fxLabel">איכות חלקיקים:</label>
+        <select id="fxSelect">
+          <option value="high" data-i18n="fxHigh">גבוהה (מומלץ)</option>
+          <option value="low" data-i18n="fxLow">נמוכה (ללא ניצוצות)</option>
+        </select>
+      </div>
+      <button class="btn secondary" id="muteBtn" data-i18n="soundOn">🔊 סאונד: פועל</button>
+      <div class="settings-row">
+        <label data-i18n="volumeLabel">עוצמת סאונד:</label>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.3" style="flex:1;cursor:pointer;">
+      </div>
+      <button class="btn secondary" id="closeSettingsBtn" data-i18n="close">סגור</button>
+      <button class="settings-back-btn" id="settingsBackBtn" data-i18n="backToMenu">↩ תפריט ראשי</button>
+    </div>
+  </div>
+
+  <div id="mainMenu" class="overlay">
+    <img src="assets/images/prison_break_logo_17.png" class="menu-logo" alt="Prison Break: Warden Defense">
+    <div class="hi-score empty" id="hiScoreLabel" data-i18n="noRecord">⭐ עדיין אין שיא — בוא ניצור אחד!</div>
+    <div class="menu-tagline" data-i18n="chooseMap">בחר מפה</div>
+    <div class="map-row" id="mapSelector"></div>
+    <div class="menu-tagline" data-i18n="chooseDiff">בחר רמת קושי</div>
+    <div class="diff-row">
+      <button class="diff-btn easy" data-diff="easy">
+        <div class="diff-icon">🟢</div>
+        <div class="diff-name" data-i18n="diffEasy">קל</div>
+        <div class="diff-stats" data-i18n-html="statsEasy">💰 $150 התחלתי<br>❤️ 15 חיים</div>
+      </button>
+      <button class="diff-btn normal" data-diff="normal">
+        <div class="diff-icon">🟡</div>
+        <div class="diff-name" data-i18n="diffNormal">רגיל</div>
+        <div class="diff-stats" data-i18n-html="statsNormal">💰 $100 התחלתי<br>❤️ 10 חיים</div>
+      </button>
+      <button class="diff-btn hard" data-diff="hard">
+        <div class="diff-icon">🔴</div>
+        <div class="diff-name" data-i18n="diffHard">קשה</div>
+        <div class="diff-stats" data-i18n-html="statsHard">💰 $75 התחלתי<br>❤️ 5 חיים</div>
+        <div class="diff-extra" data-i18n="diffExtraHard">⚠ +10% חיים לאויבים</div>
+      </button>
+    </div>
+    <div class="menu-credits" style="margin-bottom:12px; color: #f1c40f; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;">© GravCity Exclusive</div>
+    <div style="display:flex; gap:15px; width:100%; max-width:400px; justify-content:center;">
+      <button class="profile-btn" id="openProfileBtn" data-i18n="myProfile" style="margin:0; flex:1;">🏆 פרופיל שחקן</button>
+      <button class="skill-btn" id="openSkillTreeBtn" data-i18n="skillTree" style="margin:0; flex:1;">🧠 עץ כישרונות</button>
+    </div>
+  </div>
+
+  <!-- Story / Tutorial Modal -->
+  <div id="storyModal">
+    <div class="story-box">
+      <button class="story-skip" id="storySkipBtn">SKIP ⏭</button>
+      <img src="assets/images/warden_avatar.png" class="story-avatar" alt="Warden" onerror="this.style.display='none'">
+      <div class="story-content">
+        <div class="story-speaker">🚓 מפקד הכלא</div>
+        <div class="story-text" id="storyText"><span class="cursor"></span></div>
+        <button class="story-start-btn" id="storyStartBtn" disabled>🛡️ הבנתי, התחל משימה!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="skillTreeModal" class="overlay hidden" style="background: rgba(0,0,0,0.9); z-index: 215;">
+    <div class="skill-modal">
+      <span class="close-x" id="closeSkillTreeBtn">✖</span>
+      <div style="font-size:30px;margin-bottom:6px;">🧠</div>
+      <h2 style="margin:0 0 4px;font-size:20px;" id="skillTreeTitle">עץ כישרונות</h2>
+      <div class="skill-xp-header" id="skillXpDisplay">XP: 0</div>
+      <div id="skillCardsContainer"></div>
+    </div>
+  </div>
+
+  <div id="endScreen" class="overlay hidden">
+    <div class="end-content">
+      <div class="end-title" data-i18n="gameOver">💀 GAME OVER</div>
+      <div class="end-stats" id="endStats"></div>
+      <div class="end-actions">
+        <button class="btn primary" id="endRestartBtn" data-i18n="playAgain">↻ שחק שוב</button>
+        <button class="btn secondary" id="endMenuBtn" data-i18n="mainMenu">↩ תפריט ראשי</button>
+      </div>
+    </div>
+  </div>
+
+  <h1 style="display:none;">🚔 בריחה מהכלא — Endless Mode</h1>
+  <div style="position:relative;display:inline-block;">
+  <canvas id="game" width="1080" height="640"></canvas>
+  <!-- Tower Side Panel -->
+  <div id="towerPanel">
+    <div class="tp-header" id="tpName">—</div>
+    <div class="tp-stars" id="tpStars">☆☆</div>
+    <div class="tp-sprite" id="tpSprite"></div>
+    <div class="tp-stat"><span class="tp-stat-label">⚔ נזק</span><span class="tp-stat-value" id="tpDmg">—</span></div>
+    <div class="tp-stat"><span class="tp-stat-label">🎯 טווח</span><span class="tp-stat-value" id="tpRange">—</span></div>
+    <div class="tp-stat"><span class="tp-stat-label">⏱ קצב</span><span class="tp-stat-value" id="tpSpeed">—</span></div>
+    <div class="tp-stat"><span class="tp-stat-label">💰 הושקע</span><span class="tp-stat-value" id="tpSpent">—</span></div>
+    <div style="text-align:center;color:#7f8c8d;font-size:10px;margin-top:2px;">📌 מצב התבייתות</div>
+    <div class="tp-target" id="tpTargetBtns"></div>
+    <button class="tp-btn upgrade" id="tpUpgradeBtn">⬆ שדרג</button>
+    <button class="tp-btn sell" id="tpSellBtn">💰 מכור</button>
+  </div>
+  <!-- Admin Panel -->
+  <div id="adminPanel" style="position:absolute; top:10px; left:10px; z-index:999; font-family:monospace;">
+    <button id="adminToggle" style="background:rgba(0,0,0,0.7); color:#2ecc71; border:1px solid rgba(46,204,113,0.3); border-radius:6px; padding:5px 10px; font-size:12px; cursor:pointer; font-family:monospace; display:block;">🛠</button>
+    <div id="adminButtons" style="display:none; margin-top:6px; background:rgba(0,0,0,0.85); padding:10px 12px; border-radius:10px; border:1px solid rgba(46,204,113,0.4); color:#fff; font-size:12px;">
+      <div style="font-weight:bold; color:#2ecc71; margin-bottom:8px;">🛠 Admin</div>
+      <button id="adminCash" style="display:block;width:100%;margin-bottom:4px;padding:5px 8px;cursor:pointer;background:#27ae60;color:#fff;border:none;border-radius:4px;font-size:11px;">+$1000</button>
+      <button id="adminLives" style="display:block;width:100%;margin-bottom:4px;padding:5px 8px;cursor:pointer;background:#2980b9;color:#fff;border:none;border-radius:4px;font-size:11px;">+50 Lives</button>
+      <button id="adminWave" style="display:block;width:100%;margin-bottom:4px;padding:5px 8px;cursor:pointer;background:#8e44ad;color:#fff;border:none;border-radius:4px;font-size:11px;">Next Wave ⏭</button>
+      <button id="adminXp" style="display:block;width:100%;margin-bottom:4px;padding:5px 8px;cursor:pointer;background:#e67e22;color:#fff;border:none;border-radius:4px;font-size:11px;">+5000 XP</button>
+      <button id="adminSpeed" style="display:block;width:100%;padding:5px 8px;cursor:pointer;background:#e74c3c;color:#fff;border:none;border-radius:4px;font-size:11px;">Speed: x1</button>
+    </div>
+  </div>
+  </div>
+  <div id="buildMenu">
+    <div class="tower-btn selected" data-type="gun">
+      <div class="tower-icon" style="background:linear-gradient(135deg,#e74c3c,#7b241c);"><img src="kenney_top-down-shooter/PNG/Man Blue/manBlue_gun.png" alt="Gun"></div>
+      <div class="tower-info"><div class="tower-name" data-i18n="gunName">מקלע בסיסי</div><div class="tower-cost">💰 $50</div></div>
+      <div class="tower-key">1</div>
+    </div>
+    <div class="tower-btn" data-type="taser">
+      <div class="tower-icon" style="background:linear-gradient(135deg,#48dbfb,#0984e3);"><img src="kenney_top-down-shooter/PNG/Hitman 1/hitman1_gun.png" alt="Taser"></div>
+      <div class="tower-info"><div class="tower-name" data-i18n="taserName">טייזר (האטה)</div><div class="tower-cost">💰 $75</div></div>
+      <div class="tower-key">2</div>
+    </div>
+    <div class="tower-btn" data-type="mortar">
+      <div class="tower-icon" style="background:linear-gradient(135deg,#9b59b6,#6c3483);"><img src="kenney_top-down-shooter/PNG/Hitman 1/hitman1_machine.png" alt="Mortar"></div>
+      <div class="tower-info"><div class="tower-name" data-i18n="mortarName">מרגמה (AOE)</div><div class="tower-cost">💰 $100</div></div>
+      <div class="tower-key">3</div>
+    </div>
+    <div class="tower-btn" data-type="sniper">
+      <div class="tower-icon" style="background:linear-gradient(135deg,#2c3e50,#1a252f);"><img src="kenney_top-down-shooter/PNG/Survivor 1/survivor1_stand.png" alt="Sniper"></div>
+      <div class="tower-info"><div class="tower-name" data-i18n="sniperName">צלף</div><div class="tower-cost">💰 $150</div></div>
+      <div class="tower-key">4</div>
+    </div>
+    <div class="tower-btn" data-type="cryo">
+      <div class="tower-icon" style="background:linear-gradient(135deg,#74b9ff,#0984e3);"><img src="kenney_top-down-shooter/PNG/Man Blue/manBlue_machine.png" alt="Cryo"></div>
+      <div class="tower-info"><div class="tower-name" data-i18n="cryoName">תותח הקפאה</div><div class="tower-cost">💰 $120</div></div>
+      <div class="tower-key">5</div>
+    </div>
+  </div>
+  <div id="hint" data-i18n-html="hintText"></div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx    = canvas.getContext('2d');
+    const TILE = 40, COLS = 27, ROWS = 16;
+    const CANVAS_W = canvas.width, CANVAS_H = canvas.height;
+
+    // ── טעינת תמונות ──
+    const ASSETS = {};
+    ['tower_gun','tower_taser','tower_mortar','tower_gun_upg','tower_taser_upg','tower_mortar_upg','tower_gun_l3','tower_taser_l3','tower_mortar_l3','enemy_norm','enemy_fast','enemy_strong', 'manBlue_gun', 'manBlue_machine', 'hitman1_gun', 'hitman1_machine', 'hitman1_silencer', 'survivor1_stand', 'zoimbie1_stand', 'zoimbie1_hold', 'tile_43', 'tile_98', 'weapon_gun', 'weapon_machine', 'weapon_silencer'].forEach(name => {
+      const img = new Image();
+      if(name.startsWith('manBlue')) img.src = `kenney_top-down-shooter/PNG/Man Blue/${name}.png`;
+      else if(name.startsWith('hitman1')) img.src = `kenney_top-down-shooter/PNG/Hitman 1/${name}.png`;
+      else if(name.startsWith('survivor1')) img.src = `kenney_top-down-shooter/PNG/Survivor 1/${name}.png`;
+      else if(name.startsWith('zoimbie1')) img.src = `kenney_top-down-shooter/PNG/Zombie 1/${name}.png`;
+      else if(name.startsWith('tile_')) img.src = `kenney_top-down-shooter/PNG/Tiles/${name}.png`;
+      else if(name.startsWith('weapon_')) img.src = `kenney_top-down-shooter/PNG/${name}.png`;
+      else img.src = 'assets/images/' + name + '.png';
+      ASSETS[name] = img;
+    });
+
+    let mouseX = -999, mouseY = -999;
+
+    // ── פרופיל שחקן ──
+    let profile = JSON.parse(localStorage.getItem('prison_profile') || 'null') || { xp: 0, kills: 0, bosses: 0, games: 0, maxWave: 0, skills: { economy: 0, shock: 0, napalm: 0, bounty: 0, interest: 0, piercing: 0 } };
+    if (!profile.skills) profile.skills = { economy: 0, shock: 0, napalm: 0, bounty: 0, interest: 0, piercing: 0 };
+    // Migrate old profiles
+    if (!('bounty' in profile.skills)) { profile.skills.bounty = 0; profile.skills.interest = 0; profile.skills.piercing = 0; }
+    function saveProfile() { try { localStorage.setItem('prison_profile', JSON.stringify(profile)); } catch(e) {} }
+    const RANKS = [
+      { min: 0,  title: 'שומר מתחיל', titleEn: 'Rookie Guard' },
+      { min: 5,  title: 'קצין אבטחה', titleEn: 'Security Officer' },
+      { min: 15, title: 'ראש האבטחה', titleEn: 'Chief of Security' },
+      { min: 25, title: 'מנהל הכלא', titleEn: 'The Warden' },
+    ];
+    function getLevel() { return Math.max(1, Math.floor(Math.sqrt(profile.xp / 100))); }
+    function getRank(level) {
+      let r = RANKS[0];
+      for (const rank of RANKS) { if (level >= rank.min) r = rank; }
+      return r;
+    }
+    function xpForLevel(lvl) { return lvl * lvl * 100; }
+    function updateProfileUI() {
+      const lvl = getLevel();
+      const rank = getRank(lvl);
+      const currentXp = profile.xp;
+      const thisLvlXp = xpForLevel(lvl);
+      const nextLvlXp = xpForLevel(lvl + 1);
+      const pct = Math.min(100, ((currentXp - thisLvlXp) / (nextLvlXp - thisLvlXp)) * 100);
+      document.getElementById('profileRank').textContent = `Level ${lvl}`;
+      document.getElementById('profileTitle').textContent = currentLang === 'en' ? rank.titleEn : rank.title;
+      document.getElementById('profileXpFill').style.width = Math.max(0, pct) + '%';
+      document.getElementById('profileXpText').textContent = `${currentXp.toLocaleString()} / ${nextLvlXp.toLocaleString()} XP`;
+      document.getElementById('pKills').textContent = profile.kills.toLocaleString();
+      document.getElementById('pBosses').textContent = profile.bosses.toLocaleString();
+      document.getElementById('pMaxWave').textContent = profile.maxWave;
+      document.getElementById('pGames').textContent = profile.games;
+    }
+
+    const TRANSLATIONS = {
+      en: {
+        settingsTitle: 'Settings', langLabel: 'Language', fxLabel: 'Particles Quality', fxHigh: 'High (Recommended)', fxLow: 'Low (No Sparks)', close: 'Close',
+        noRecord: '⭐ No Record Yet — Let\'s make one!', chooseMap: 'Choose Map', mapClassic: 'Classic Path', mapSlalom: 'The Slalom', chooseDiff: 'Choose Difficulty',
+        diffEasy: 'Easy', statsEasy: '💰 $150 Start<br>❤️ 15 Lives', diffNormal: 'Normal', statsNormal: '💰 $100 Start<br>❤️ 10 Lives', diffHard: 'Hard', statsHard: '💰 $75 Start<br>❤️ 5 Lives', diffExtraHard: '⚠ +10% Enemy HP',
+        credits: '⚙ Endless Tower Defense · Built with Vanilla JS', gameOver: '💀 GAME OVER', playAgain: '↻ Play Again', mainMenu: '↩ Main Menu',
+        gunName: 'Basic Gun', taserName: 'Taser (Slow)', mortarName: 'Mortar (AOE)', targetFirst: 'First', targetLast: 'Last', targetStrongest: 'Strong',
+        hintText: '<span><span style="color:#74b9ff;">Left Click</span> = Build/Mode</span> <span class="sep">|</span> <span><span style="color:#e74c3c;">Right Click</span> = Upgrade/Sell</span> <span class="sep">|</span> <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Select</span> <span class="sep">|</span> <span><kbd>R</kbd> Restart</span> <span class="sep">|</span> <span><kbd>Esc</kbd> Menu</span>',
+        waveName: 'Wave', killed: 'Killed', escaped: 'Escaped', record: 'Record', newRecord: '🏆 NEW PERSONAL RECORD!',
+        btnMax: '✓ Maxed', btnUpgrade: '⬆ Upgrade $', btnSell: '💰 Sell $',
+        statusWait: '⏳ Wave {wave} in {time}s', statusSpawnBoss: '🐉 {label} ({sp}/{tot})', statusSpawnNorm: '🚨 {label} ({sp}/{tot})', statusFight: '🚨 Eliminate remaining ({rem})',
+        enemyFast: 'Fast Runners', enemyStrong: 'Bruisers', enemyNorm: 'Thieves', bossWave: '🐉 Boss Wave #{n}',
+        survived: 'Survived <strong>{w}</strong> waves · Diff: <strong>{d}</strong>', scorePts: '{s} pts',
+        diffiNameEasy: 'Easy', diffiNameNormal: 'Normal', diffiNameHard: 'Hard',
+        soundOn: '🔊 Sound: On', soundOff: '🔇 Sound: Off', myProfile: '🏆 Player Profile', backToMenu: '↩ Main Menu',
+        volumeLabel: 'Volume:', mapYard: 'The Yard', mapCellblock: 'Cell Block', mapWarden: 'Warden Office',
+        skillTree: '🧠 Skill Tree', skillEconomy: 'Prison Economy', skillEconomyDesc: '+$25 starting budget per level',
+        skillShock: 'Static Shock', skillShockDesc: '+10% taser range per level',
+        skillNapalm: 'Sticky Napalm', skillNapalmDesc: '+1s fire duration per level',
+        skillBounty: 'Bounty Hunter', skillBountyDesc: 'Boss kills grant x2 cash reward.',
+        skillInterest: 'Smart Economy', skillInterestDesc: '+5% interest on cash at end of each wave.',
+        skillPiercing: 'Piercing Rounds', skillPiercingDesc: '15% chance for gun bullets to pierce through enemies.',
+        skillUpgrade: 'Upgrade', skillMaxed: '✓ MAX', skillLocked: '🔒',
+        sniperName: 'Sniper', cryoName: 'Cryo Cannon'
+      },
+      he: {
+        settingsTitle: 'הגדרות', langLabel: 'שפה / Language', fxLabel: 'איכות חלקיקים', fxHigh: 'גבוהה (מומלץ)', fxLow: 'נמוכה (ללא ניצוצות)', close: 'סגור',
+        noRecord: '⭐ עדיין אין שיא — בוא ניצור אחד!', chooseMap: 'בחר מפה', mapClassic: 'המסלול הקלאסי', mapSlalom: 'סלאלום המוות', chooseDiff: 'בחר רמת קושי',
+        diffEasy: 'קל', statsEasy: '💰 $150 התחלתי<br>❤️ 15 חיים', diffNormal: 'רגיל', statsNormal: '💰 $100 התחלתי<br>❤️ 10 חיים', diffHard: 'קשה', statsHard: '💰 $75 התחלתי<br>❤️ 5 חיים', diffExtraHard: '⚠ +10% חיים לאויבים',
+        credits: '⚙ Endless Tower Defense', gameOver: '💀 המשחק נגמר', playAgain: '↻ שחק שוב', mainMenu: '↩ תפריט ראשי',
+        gunName: 'מקלע בסיסי', taserName: 'טייזר (האטה)', mortarName: 'מרגמה (AOE)', targetFirst: 'ראשון', targetLast: 'אחרון', targetStrongest: 'חזק',
+        hintText: '<span><span style="color:#74b9ff;">קליק שמאלי</span> = הצב/בחר</span> <span class="sep">|</span> <span><span style="color:#e74c3c;">קליק ימני</span> = שדרג/מכור</span> <span class="sep">|</span> <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> בחר</span> <span class="sep">|</span> <span><kbd>R</kbd> התחל מחדש</span> <span class="sep">|</span> <span><kbd>Esc</kbd> תפריט</span>',
+        waveName: 'גל', killed: 'חוסלו', escaped: 'ברחו', record: 'שיא', newRecord: '🏆 שיא אישי חדש!',
+        btnMax: '✓ מקסימלי', btnUpgrade: '⬆ שדרג $', btnSell: '💰 מכור $',
+        statusWait: '⏳ גל {wave} בעוד {time}s', statusSpawnBoss: '🐉 {label} ({sp}/{tot})', statusSpawnNorm: '🚨 {label} ({sp}/{tot})', statusFight: '🚨 חסל את הנותרים ({rem})',
+        enemyFast: 'בורחים מהירים', enemyStrong: 'מתחזקים', enemyNorm: 'גנבים', bossWave: '🐉 גל בוס #{n}',
+        survived: 'שרדת <strong>{w}</strong> גלים · רמה: <strong>{d}</strong>', scorePts: '{s} נקודות',
+        diffiNameEasy: 'קל', diffiNameNormal: 'רגיל', diffiNameHard: 'קשה',
+        soundOn: '🔊 סאונד: פועל', soundOff: '🔇 סאונד: מושתק', myProfile: '🏆 פרופיל שחקן', backToMenu: '↩ תפריט ראשי',
+        volumeLabel: 'עוצמת סאונד:', mapYard: 'החצר', mapCellblock: 'אגף התאים', mapWarden: 'משרד הסוהר',
+        skillTree: '🧠 עץ כישרונות', skillEconomy: 'כלכלה מתקדמת', skillEconomyDesc: 'מקטין את עלויות הבנייה והשדרוג ב-10% לכל רמה.',
+        skillShock: 'הלם כפול', skillShockDesc: 'מגדיל את טווח הטייזר ב-10% לכל רמה.',
+        skillNapalm: 'נפאלם לוהט', skillNapalmDesc: 'מרגמות משאירות שובל אש ששורף אויבים לאורך זמן.',
+        skillBounty: 'צייד ראשים', skillBountyDesc: 'הריגת בוס מעניקה פי 2 כסף.',
+        skillInterest: 'ריבית חכמה', skillInterestDesc: '+5% ריבית על הכסף בסוף כל גל.',
+        skillPiercing: 'תחמושת חודרת', skillPiercingDesc: '15% סיכוי לכדורי מקלע לחדור דרך אויבים.',
+        skillUpgrade: 'שדרג', skillMaxed: '✓ מקסימום', skillLocked: '🔒',
+        sniperName: 'צלף', cryoName: 'תותח הקפאה'
+      },
+      ru: {
+        settingsTitle: 'Настройки', langLabel: 'Язык', fxLabel: 'Частицы', fxHigh: 'Высокое', fxLow: 'Низкое', close: 'Закрыть',
+        noRecord: '⭐ Пока нет рекордов!', chooseMap: 'Выбор карты', mapClassic: 'Классика', mapSlalom: 'Слалом', chooseDiff: 'Сложность',
+        diffEasy: 'Легко', statsEasy: '💰 $150<br>❤️ 15 Жизней', diffNormal: 'Норм', statsNormal: '💰 $100<br>❤️ 10 Жизней', diffHard: 'Сложно', statsHard: '💰 $75<br>❤️ 5 Жизней', diffExtraHard: '⚠ +10% HP врагов',
+        credits: '⚙ Endless Tower Defense', gameOver: '💀 КОНЕЦ ИГРЫ', playAgain: '↻ Заново', mainMenu: '↩ В меню',
+        gunName: 'Пулемет', taserName: 'Шокер', mortarName: 'Мортира (AOE)', targetFirst: 'Первый', targetLast: 'Послед.', targetStrongest: 'Сильный',
+        hintText: '<span><span style="color:#74b9ff;">ЛКМ</span> = Строить/Цель</span> <span class="sep">|</span> <span><span style="color:#e74c3c;">ПКМ</span> = Улучшить/Продать</span> <span class="sep">|</span> <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Выбор</span> <span class="sep">|</span> <span><kbd>R</kbd> Рестарт</span> <span class="sep">|</span> <span><kbd>Esc</kbd> Меню</span>',
+        waveName: 'Волна', killed: 'Убито', escaped: 'Сбежало', record: 'Рекорд', newRecord: '🏆 НОВЫЙ РЕКОРД!',
+        btnMax: '✓ Максимум', btnUpgrade: '⬆ Улучш $', btnSell: '💰 Продать $',
+        statusWait: '⏳ Волна {wave} через {time}с', statusSpawnBoss: '🐉 {label} ({sp}/{tot})', statusSpawnNorm: '🚨 {label} ({sp}/{tot})', statusFight: '🚨 Добейте оставшихся ({rem})',
+        enemyFast: 'Быстрые', enemyStrong: 'Толстые', enemyNorm: 'Воры', bossWave: '🐉 Босс Волна #{n}',
+        survived: 'Выжили <strong>{w}</strong> волн · Сложн: <strong>{d}</strong>', scorePts: '{s} очков',
+        diffiNameEasy: 'Легко', diffiNameNormal: 'Норм', diffiNameHard: 'Сложно',
+        soundOn: '🔊 Звук: Вкл', soundOff: '🔇 Звук: Выкл', myProfile: '🏆 Профиль', backToMenu: '↩ Главное меню',
+        volumeLabel: 'Громкость:', mapYard: 'Двор', mapCellblock: 'Камеры', mapWarden: 'Кабинет Начальника',
+        skillTree: '🧠 Дерево навыков', skillEconomy: 'Экономика', skillEconomyDesc: '+$25 старт за уровень',
+        skillShock: 'Статика', skillShockDesc: '+10% радиус шокера за уровень',
+        skillNapalm: 'Напалм', skillNapalmDesc: '+1с огня за уровень',
+        skillBounty: 'Охотник', skillBountyDesc: 'Убийство босса даёт x2 награду.',
+        skillInterest: 'Проценты', skillInterestDesc: '+5% к деньгам после волны.',
+        skillPiercing: 'Пробивание', skillPiercingDesc: '15% шанс пройти сквозь врага.',
+        skillUpgrade: 'Улучшить', skillMaxed: '✓ МАКС', skillLocked: '🔒',
+        sniperName: 'Снайпер', cryoName: 'Криопушка'
+      }
+    };
+
+    let currentLang = localStorage.getItem('prison-lang') || 'en';
+    let fxQuality = localStorage.getItem('prison-fx') || 'high';
+
+    function t(key) { return TRANSLATIONS[currentLang][key] || key; }
+
+    function applySettings() {
+      document.documentElement.dir = currentLang === 'he' ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        // כפתור Mute מיוחד
+        if (el.id === 'muteBtn') {
+          el.textContent = t(isMuted ? 'soundOff' : 'soundOn');
+        } else {
+          el.textContent = t(key);
+        }
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+      if (typeof updateHiScoreDisplay === 'function') updateHiScoreDisplay();
+      if (typeof renderMapSelector === 'function') renderMapSelector();
+    }
+
+    // Spline functions
+    function catmullRom(p0, p1, p2, p3, t) {
+      const t2 = t * t, t3 = t2 * t;
+      return {
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+      };
+    }
+    function generateSmoothPath(nodes) {
+      let points = [];
+      const pts = [nodes[0], ...nodes, nodes[nodes.length-1]]; 
+      for (let i = 1; i < pts.length - 2; i++) {
+        for (let t = 0; t < 1; t += 0.05) { 
+          points.push(catmullRom(pts[i-1], pts[i], pts[i+1], pts[i+2], t));
+        }
+      }
+      points.push(nodes[nodes.length-1]);
+      return points;
+    }
+
+    const MAPS = {
+      yard: {
+        name: 'mapYard', unlockLevel: 1, color: '#1c1e26', weather: 'day',
+        nodes: [[-1,8], [5,8], [5,3], [12,3], [12,12], [20,12], [20,5], [28,5]]
+      },
+      cellblock: {
+        name: 'mapCellblock', unlockLevel: 2, color: '#0d1117', weather: 'night',
+        nodes: [[-1,3], [4,3], [4,13], [10,13], [10,3], [16,3], [16,13], [22,13], [22,3], [28,3]]
+      },
+      warden: {
+        name: 'mapWarden', unlockLevel: 4, color: '#1a1c2a', weather: 'rain',
+        nodes: [[-1,4], [8,4], [8,14], [20,14], [20,4], [28,4], [28,14], [28,18]]
+      }
+    };
+
+    let PATH_SET = new Set();
+    let DECO_SET = new Set();
+    const tc = (c,r) => ({ x: c*TILE + TILE/2, y: r*TILE + TILE/2 });
+    let WAYPOINTS = [];
+
+    function loadMap(mapId) {
+      const nodeCoords = MAPS[mapId].nodes.map(p => tc(p[0], p[1]));
+      WAYPOINTS = generateSmoothPath(nodeCoords);
+      PATH_SET = new Set();
+      for (const wp of WAYPOINTS) {
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const center = tc(c,r);
+            if (Math.hypot(center.x - wp.x, center.y - wp.y) < 28) {
+              PATH_SET.add(`${c},${r}`);
+            }
+          }
+        }
+      }
+      floorCache = null; // invalidate cache for new map
+      craters = [];
+    }
+
+    let selectedMapId = 'yard';
+    // ── Floor Cache — ציור סטטי פעם אחת ──
+    let floorCache = null;
+    let craters = []; // בורות מפיצוצי מרגמה
+    loadMap(selectedMapId);
+
+
+    function seededRandom(seed) {
+      let s = seed;
+      return () => { s = (s * 16807 + 0) % 2147483647; return (s - 1) / 2147483646; };
+    }
+
+    function generateFloorCache() {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = CANVAS_W; offscreen.height = CANVAS_H;
+      const fc = offscreen.getContext('2d');
+      const rand = seededRandom(selectedMapId.length * 1337 + 42);
+      const mapCfg = MAPS[selectedMapId];
+      const density = selectedMapId === 'yard' ? 0.3 : selectedMapId === 'cellblock' ? 0.6 : 1.0;
+
+      // ── שכבה 1: רצפת בטון ──
+      const floorColors = ['#1c1e26','#1f2229','#22252e','#1a1d25','#1e2128'];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const x = c * TILE, y = r * TILE;
+          fc.fillStyle = floorColors[Math.floor(rand() * floorColors.length)];
+          fc.fillRect(x, y, TILE, TILE);
+          // קווי מפרק בין אריחים
+          fc.strokeStyle = 'rgba(0,0,0,0.4)';
+          fc.lineWidth = 0.5;
+          fc.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+          // סדקים אקראיים
+          if (rand() < 0.15) {
+            fc.strokeStyle = `rgba(0,0,0,${0.2 + rand() * 0.3})`;
+            fc.lineWidth = 0.5 + rand();
+            fc.beginPath();
+            const sx = x + rand() * TILE, sy = y + rand() * TILE;
+            fc.moveTo(sx, sy);
+            fc.lineTo(sx + (rand()-0.5)*20, sy + (rand()-0.5)*20);
+            if (rand() < 0.4) fc.lineTo(sx + (rand()-0.5)*25, sy + (rand()-0.5)*25);
+            fc.stroke();
+          }
+          // כתמי חלודה/לכלוך
+          if (rand() < 0.08 * density) {
+            fc.fillStyle = `rgba(${80+rand()*40},${50+rand()*30},${20+rand()*20},${0.06+rand()*0.08})`;
+            fc.beginPath();
+            fc.arc(x + rand()*TILE, y + rand()*TILE, 8+rand()*18, 0, Math.PI*2);
+            fc.fill();
+          }
+        }
+      }
+
+      // ── שכבה 2: קירות כלא בקצוות ──
+      const wallW = 8;
+      fc.fillStyle = '#0a0c14';
+      fc.fillRect(0, 0, CANVAS_W, wallW); // top
+      fc.fillRect(0, CANVAS_H - wallW, CANVAS_W, wallW); // bottom
+      fc.fillRect(0, 0, wallW, CANVAS_H); // left
+      fc.fillRect(CANVAS_W - wallW, 0, wallW, CANVAS_H); // right
+      // פס אזהרה צהוב על הקיר
+      fc.strokeStyle = '#f1c40f';
+      fc.lineWidth = 2;
+      fc.setLineDash([6, 6]);
+      fc.strokeRect(wallW/2, wallW/2, CANVAS_W - wallW, CANVAS_H - wallW);
+      fc.setLineDash([]);
+
+      // גדר תיל (barbed wire) — zigzag על הקיר
+      fc.strokeStyle = 'rgba(150,150,150,0.4)';
+      fc.lineWidth = 1;
+      for (let side = 0; side < 4; side++) {
+        fc.beginPath();
+        const isHoriz = side < 2;
+        const len = isHoriz ? CANVAS_W : CANVAS_H;
+        for (let i = 0; i < len; i += 8) {
+          const zig = (i % 16 < 8) ? -3 : 3;
+          if (side === 0) { fc.lineTo(i, wallW + zig); } // top
+          else if (side === 1) { fc.lineTo(i, CANVAS_H - wallW + zig); } // bottom
+          else if (side === 2) { fc.lineTo(wallW + zig, i); } // left
+          else { fc.lineTo(CANVAS_W - wallW + zig, i); } // right
+        }
+        fc.stroke();
+        // X-ים על הגדר
+        for (let i = 20; i < len - 20; i += 40 + rand()*20) {
+          let bx, by;
+          if (side === 0) { bx = i; by = wallW; }
+          else if (side === 1) { bx = i; by = CANVAS_H - wallW; }
+          else if (side === 2) { bx = wallW; by = i; }
+          else { bx = CANVAS_W - wallW; by = i; }
+          fc.strokeStyle = 'rgba(120,120,120,0.5)';
+          fc.lineWidth = 0.8;
+          fc.beginPath(); fc.moveTo(bx-3, by-3); fc.lineTo(bx+3, by+3); fc.stroke();
+          fc.beginPath(); fc.moveTo(bx+3, by-3); fc.lineTo(bx-3, by+3); fc.stroke();
+        }
+      }
+
+      // ── מגדלי שמירה בפינות ──
+      const towers = [{x:20,y:20},{x:CANVAS_W-20,y:20},{x:20,y:CANVAS_H-20},{x:CANVAS_W-20,y:CANVAS_H-20}];
+      for (const tw of towers) {
+        // בסיס
+        fc.fillStyle = '#14161e';
+        fc.fillRect(tw.x-14, tw.y-14, 28, 28);
+        fc.strokeStyle = '#3d4555';
+        fc.lineWidth = 1.5;
+        fc.strokeRect(tw.x-14, tw.y-14, 28, 28);
+        // חלון זוהר
+        fc.fillStyle = 'rgba(241,196,15,0.3)';
+        fc.fillRect(tw.x-5, tw.y-5, 10, 10);
+        fc.fillStyle = 'rgba(241,196,15,0.6)';
+        fc.fillRect(tw.x-3, tw.y-3, 6, 6);
+        // אור מגדל
+        const lg = fc.createRadialGradient(tw.x, tw.y, 5, tw.x, tw.y, 60);
+        lg.addColorStop(0, 'rgba(241,196,15,0.08)');
+        lg.addColorStop(1, 'rgba(241,196,15,0)');
+        fc.fillStyle = lg;
+        fc.beginPath(); fc.arc(tw.x, tw.y, 60, 0, Math.PI*2); fc.fill();
+      }
+
+      // ── שכבה 3: שביל הבריחה ──
+      if (WAYPOINTS.length > 0) {
+        const PATH_WIDTH = 36;
+        fc.beginPath();
+        fc.moveTo(WAYPOINTS[0].x, WAYPOINTS[0].y);
+        for (let i = 1; i < WAYPOINTS.length; i++) fc.lineTo(WAYPOINTS[i].x, WAYPOINTS[i].y);
+        fc.lineCap = 'round'; fc.lineJoin = 'round';
+
+        // קיר מנהרה חיצוני
+        fc.strokeStyle = '#0a0c14';
+        fc.lineWidth = PATH_WIDTH + 14;
+        fc.stroke();
+        // פסי אזהרה
+        fc.setLineDash([20, 20]);
+        fc.strokeStyle = '#f1c40f';
+        fc.lineWidth = PATH_WIDTH + 12;
+        fc.stroke();
+        fc.setLineDash([]);
+        // קיר מנהרה פנימי
+        fc.strokeStyle = '#12151d';
+        fc.lineWidth = PATH_WIDTH + 6;
+        fc.stroke();
+        // שביל עפר חפור
+        const earthColors = ['#3d2b1f','#35261a','#42301f'];
+        fc.strokeStyle = earthColors[0];
+        fc.lineWidth = PATH_WIDTH;
+        fc.stroke();
+        // טקסטורה של עפר — כתמים על השביל
+        for (let i = 0; i < WAYPOINTS.length; i += 3) {
+          const wp = WAYPOINTS[i];
+          if (rand() < 0.4) {
+            fc.fillStyle = `rgba(${55+rand()*25},${35+rand()*20},${15+rand()*15},${0.3+rand()*0.3})`;
+            fc.beginPath();
+            fc.arc(wp.x + (rand()-0.5)*20, wp.y + (rand()-0.5)*20, 3+rand()*8, 0, Math.PI*2);
+            fc.fill();
+          }
+          // אבנים קטנות
+          if (rand() < 0.2) {
+            fc.fillStyle = `rgba(100,90,70,${0.2+rand()*0.2})`;
+            fc.beginPath();
+            fc.arc(wp.x + (rand()-0.5)*PATH_WIDTH*0.7, wp.y + (rand()-0.5)*PATH_WIDTH*0.7, 1.5+rand()*2.5, 0, Math.PI*2);
+            fc.fill();
+          }
+        }
+        // קו מרכזי מקווקו
+        fc.beginPath();
+        fc.moveTo(WAYPOINTS[0].x, WAYPOINTS[0].y);
+        for (let i = 1; i < WAYPOINTS.length; i++) fc.lineTo(WAYPOINTS[i].x, WAYPOINTS[i].y);
+        fc.strokeStyle = 'rgba(255,255,255,0.04)';
+        fc.lineWidth = 1;
+        fc.setLineDash([8, 14]);
+        fc.stroke();
+        fc.setLineDash([]);
+      }
+
+      // ── שכבה 4: דקורציות לפי מפה (חוסמות הצבה!) ──
+      DECO_SET = new Set();
+      const decoCount = Math.floor(12 + density * 22);
+      for (let i = 0; i < decoCount; i++) {
+        const dx = wallW + 40 + rand() * (CANVAS_W - wallW*2 - 80);
+        const dy = wallW + 60 + rand() * (CANVAS_H - wallW*2 - 100);
+        const col = Math.floor(dx / TILE), row = Math.floor(dy / TILE);
+        if (PATH_SET.has(`${col},${row}`)) continue;
+
+        // סימון התא כחסום
+        DECO_SET.add(`${col},${row}`);
+
+        const decoType = rand();
+        if (selectedMapId === 'yard') {
+          if (decoType < 0.4) { // ארגז גדול
+            fc.fillStyle = '#3d3020';
+            fc.fillRect(dx-12, dy-12, 24, 24);
+            fc.strokeStyle = '#5a4428'; fc.lineWidth = 1.5;
+            fc.strokeRect(dx-12, dy-12, 24, 24);
+            fc.strokeStyle = 'rgba(200,160,60,0.5)'; fc.lineWidth = 1;
+            fc.beginPath(); fc.moveTo(dx-12,dy); fc.lineTo(dx+12,dy); fc.stroke();
+            fc.beginPath(); fc.moveTo(dx,dy-12); fc.lineTo(dx,dy+12); fc.stroke();
+          } else if (decoType < 0.7) { // חבית
+            fc.fillStyle = '#3a2e1a';
+            fc.beginPath(); fc.arc(dx, dy, 11, 0, Math.PI*2); fc.fill();
+            fc.strokeStyle = '#5a4428'; fc.lineWidth = 1.5;
+            fc.beginPath(); fc.arc(dx, dy, 11, 0, Math.PI*2); fc.stroke();
+            fc.strokeStyle = 'rgba(180,140,60,0.4)'; fc.lineWidth = 1;
+            fc.beginPath(); fc.arc(dx, dy, 6, 0, Math.PI*2); fc.stroke();
+          } else { // ערימת שקים
+            fc.fillStyle = '#35301e';
+            fc.fillRect(dx-10, dy-7, 20, 14);
+            fc.fillStyle = '#3d3822';
+            fc.fillRect(dx-8, dy-10, 16, 7);
+            fc.strokeStyle = '#5a5030'; fc.lineWidth = 1;
+            fc.strokeRect(dx-10, dy-7, 20, 14);
+          }
+        } else if (selectedMapId === 'cellblock') {
+          if (decoType < 0.35) { // סורגי תא
+            fc.strokeStyle = 'rgba(140,140,155,0.7)';
+            fc.lineWidth = 2;
+            for (let b = -10; b <= 10; b += 5) {
+              fc.beginPath(); fc.moveTo(dx+b, dy-14); fc.lineTo(dx+b, dy+14); fc.stroke();
+            }
+            fc.strokeStyle = 'rgba(120,120,135,0.5)'; fc.lineWidth = 2;
+            fc.beginPath(); fc.moveTo(dx-12, dy-5); fc.lineTo(dx+12, dy-5); fc.stroke();
+            fc.beginPath(); fc.moveTo(dx-12, dy+5); fc.lineTo(dx+12, dy+5); fc.stroke();
+          } else if (decoType < 0.65) { // מיטת כלא
+            fc.fillStyle = '#252830';
+            fc.fillRect(dx-14, dy-7, 28, 14);
+            fc.fillStyle = '#3a3d48';
+            fc.fillRect(dx-13, dy-6, 26, 12);
+            fc.fillStyle = '#4a4d5a';
+            fc.fillRect(dx-13, dy-6, 8, 12); // כרית
+            fc.strokeStyle = 'rgba(100,100,120,0.4)'; fc.lineWidth = 1;
+            fc.strokeRect(dx-14, dy-7, 28, 14);
+          } else { // שולחן מתכת
+            fc.fillStyle = '#2a2d38';
+            fc.fillRect(dx-11, dy-8, 22, 16);
+            fc.strokeStyle = 'rgba(100,105,120,0.5)'; fc.lineWidth = 1;
+            fc.strokeRect(dx-11, dy-8, 22, 16);
+            // רגליים
+            fc.fillStyle = '#1a1d25';
+            fc.fillRect(dx-10, dy-7, 3, 14);
+            fc.fillRect(dx+7, dy-7, 3, 14);
+          }
+        } else { // warden
+          if (decoType < 0.3) { // מוניטור אבטחה
+            fc.fillStyle = '#0d1118';
+            fc.fillRect(dx-12, dy-9, 24, 18);
+            fc.strokeStyle = '#3d4555'; fc.lineWidth = 1;
+            fc.strokeRect(dx-12, dy-9, 24, 18);
+            fc.fillStyle = 'rgba(46,204,113,0.25)';
+            fc.fillRect(dx-10, dy-7, 20, 14);
+            for (let l = 0; l < 5; l++) {
+              fc.fillStyle = `rgba(46,204,113,${0.2+rand()*0.2})`;
+              fc.fillRect(dx-7, dy-5+l*3, 8+rand()*6, 1.5);
+            }
+            // LED אדום
+            fc.fillStyle = '#e74c3c';
+            fc.beginPath(); fc.arc(dx+9, dy-6, 1.5, 0, Math.PI*2); fc.fill();
+          } else if (decoType < 0.6) { // כספת
+            fc.fillStyle = '#1a1d28';
+            fc.fillRect(dx-13, dy-13, 26, 26);
+            fc.strokeStyle = '#4a5068'; fc.lineWidth = 1.5;
+            fc.strokeRect(dx-13, dy-13, 26, 26);
+            fc.fillStyle = 'rgba(241,196,15,0.35)';
+            fc.beginPath(); fc.arc(dx, dy, 5, 0, Math.PI*2); fc.fill();
+            fc.strokeStyle = 'rgba(241,196,15,0.5)'; fc.lineWidth = 1;
+            fc.beginPath(); fc.arc(dx, dy, 5, 0, Math.PI*2); fc.stroke();
+            // ידית
+            fc.fillStyle = '#4a5068';
+            fc.fillRect(dx+7, dy-2, 4, 4);
+          } else { // ארון תיקים
+            fc.fillStyle = '#22201a';
+            fc.fillRect(dx-8, dy-12, 16, 24);
+            fc.strokeStyle = '#3d3828'; fc.lineWidth = 1;
+            fc.strokeRect(dx-8, dy-12, 16, 24);
+            fc.fillStyle = 'rgba(200,180,140,0.15)';
+            for (let p = 0; p < 4; p++) {
+              fc.fillRect(dx-6, dy-10+p*6, 12, 4);
+              fc.strokeStyle = 'rgba(150,140,110,0.2)'; fc.lineWidth = 0.5;
+              fc.strokeRect(dx-6, dy-10+p*6, 12, 4);
+            }
+          }
+        }
+      }
+
+      // הצללה סופית
+      fc.fillStyle = 'rgba(0,0,0,0.15)';
+      fc.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      floorCache = offscreen;
+    }
+
+    function makeStripePattern() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 24;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#0d0d1a'; cx.fillRect(0, 0, 24, 24);
+      cx.fillStyle = '#f1c40f';
+      cx.beginPath();
+      cx.moveTo(0,12); cx.lineTo(12,0); cx.lineTo(24,0); cx.lineTo(0,24);
+      cx.closePath(); cx.fill();
+      cx.beginPath();
+      cx.moveTo(24,12); cx.lineTo(24,24); cx.lineTo(12,24);
+      cx.closePath(); cx.fill();
+      return ctx.createPattern(c, 'repeat');
+    }
+    const STRIPE_PATTERN = makeStripePattern();
+
+    const TURRET_TYPES = {
+      gun: {
+        name:'מקלע', cost:50, range:150,
+        color:'#c0392b', colorActive:'#e74c3c',
+        damage:25, shootInterval:0.55,
+        projColor:'#fff3a0', projGlow:'#f1c40f', projOutline:'#9a7d0a',
+        projRadius:4, projSpeed:480,
+        muzzleColor:'#fff8a8', muzzleGlow:'#f1c40f',
+        slow:null, barrelW:3,
+        upgrade: { cost:80, damage:50, range:175,
+                   color:'#922b21', colorActive:'#c0392b', barrelW:5 },
+        upgrade3: { cost:250, damage:40, range:190, shootInterval:0.15,
+                    color:'#641e16', colorActive:'#922b21', barrelW:6 },
+      },
+      taser: {
+        name:'טייזר', cost:75, range:130,
+        color:'#0abde3', colorActive:'#48dbfb',
+        damage:5, shootInterval:0.7,
+        projColor:'#ffffff', projGlow:'#7fdbff', projOutline:'#0984e3',
+        projRadius:5, projSpeed:520,
+        muzzleColor:'#7fdbff', muzzleGlow:'#48dbfb',
+        slow:{ factor:0.5, duration:2.0 }, barrelW:3,
+        upgrade: { cost:100, damage:8, shootInterval:0.6,
+                   color:'#0984e3', colorActive:'#74b9ff', barrelW:5,
+                   slow:{ factor:0.3, duration:2.5 } },
+        upgrade3: { cost:250, damage:12, shootInterval:0.5, range:155,
+                    color:'#0652DD', colorActive:'#1289A7', barrelW:6,
+                    slow:{ factor:0.2, duration:3.0 }, chainRange: 80, chainDmgMult: 0.5 },
+      },
+      mortar: {
+        name:'מרגמה', cost:100, range:180,
+        color:'#8e44ad', colorActive:'#9b59b6',
+        damage:35, shootInterval:1.8,
+        projColor:'#2c3e50', projGlow:'#e74c3c', projOutline:'#1a252f',
+        projRadius:7, projSpeed:260,
+        muzzleColor:'#e74c3c', muzzleGlow:'#c0392b',
+        slow:null, barrelW:5,
+        aoe: { radius: 65, splashMult: 0.6 },
+        upgrade: { cost:130, damage:60, range:200,
+                   color:'#6c3483', colorActive:'#8e44ad', barrelW:7,
+                   aoe: { radius: 85, splashMult: 0.7 } },
+        upgrade3: { cost:250, damage:80, range:220,
+                    color:'#4a235a', colorActive:'#6c3483', barrelW:8,
+                    aoe: { radius: 95, splashMult: 0.75 }, napalm: true, napalmDuration: 180 },
+      },
+      sniper: {
+        name:'צלף', cost:150, range:220,
+        color:'#2c3e50', colorActive:'#34495e',
+        damage:80, shootInterval:2.5,
+        projColor:'#ecf0f1', projGlow:'#bdc3c7', projOutline:'#7f8c8d',
+        projRadius:3, projSpeed:900,
+        muzzleColor:'#ffffff', muzzleGlow:'#bdc3c7',
+        slow:null, barrelW:2,
+        upgrade: { cost:120, damage:140, range:250,
+                   color:'#1a252f', colorActive:'#2c3e50', barrelW:3 },
+        upgrade3: { cost:250, damage:200, range:280, shootInterval:2.0,
+                    color:'#0d1117', colorActive:'#1a252f', barrelW:3 },
+      },
+      cryo: {
+        name:'הקפאה', cost:120, range:100,
+        color:'#74b9ff', colorActive:'#a29bfe',
+        damage:5, shootInterval:0.8,
+        projColor:'#dfe6e9', projGlow:'#74b9ff', projOutline:'#0984e3',
+        projRadius:6, projSpeed:380,
+        muzzleColor:'#74b9ff', muzzleGlow:'#48dbfb',
+        slow:{ factor:0.4, duration:2.5 }, barrelW:4,
+        aoe: { radius: 55, splashMult: 0.3 },
+        upgrade: { cost:100, damage:8, range:115,
+                   color:'#0984e3', colorActive:'#74b9ff', barrelW:5,
+                   slow:{ factor:0.3, duration:3.0 }, aoe: { radius: 70, splashMult: 0.4 } },
+        upgrade3: { cost:250, damage:12, range:130,
+                    color:'#0652DD', colorActive:'#0984e3', barrelW:6,
+                    slow:{ factor:0.2, duration:3.5 }, aoe: { radius: 85, splashMult: 0.5 } },
+      },
+    };
+    function effCfg(t) {
+      const cfg = TURRET_TYPES[t.type];
+      if (t.level >= 3 && cfg.upgrade3) return Object.assign({}, cfg, cfg.upgrade, cfg.upgrade3);
+      if (t.level >= 2 && cfg.upgrade)  return Object.assign({}, cfg, cfg.upgrade);
+      return cfg;
+    }
+
+    const BREAK_DURATION = 5.0, INITIAL_DELAY = 3.0;
+    const WAVE_CLEAR_BONUS = 1000;
+    const TURRET_SIZE = 22, TURRET_MIN_SPACING = 44, ENEMY_RADIUS = 13;
+    const TARGET_MODES = ['first','last','strongest'];
+    function getTargetLabel(mode) {
+      const keys = { first: 'targetFirst', last: 'targetLast', strongest: 'targetStrongest' };
+      return t(keys[mode]);
+    }
+    const SELL_REFUND_PCT = 0.5;
+    let fireZones = [];
+    let chainLightnings = [];
+
+    // ── מנוע סאונד (MP3) ──
+    const AUDIO_ASSETS = {
+      gun: new Audio('assets/sounds/soundreality-gun-shot-341144.mp3'),
+      taser: new Audio('assets/sounds/taser.mp3'),
+      mortar: new Audio('assets/sounds/mortar.mp3'),
+      ui: new Audio('assets/sounds/ui.mp3'),
+    };
+    let isMuted = false;
+    let gameVolume = parseFloat(localStorage.getItem('prison_volume') || '0.3');
+    function playSound(type) {
+      // מושתק זמנית עד שנמצא סאונדים נעימים יותר
+      /*
+      if (isMuted || !AUDIO_ASSETS[type]) return;
+      const clone = AUDIO_ASSETS[type].cloneNode();
+      clone.volume = gameVolume;
+      clone.play().catch(e => {});
+      */
+    }
+
+    // ── מחולל גלים אינסופי ──
+    // Boss warning state
+    let bossWarningTimer = 0;
+    let screenShakeTimer = 0;
+    let screenShakeIntensity = 0;
+
+    function generateWave(n) {
+      const isBoss = n % 5 === 0;
+
+      if (isBoss) {
+        const bossNum = Math.floor(n / 5);   // 1, 2, 3...
+        const count   = Math.min(5, 1 + bossNum);
+        const reward  = 80 + bossNum * 25;
+
+        // בוס ייחודי לכל מפה
+        let bossType, bossHp, bossSpeed, bossRadius, bossColor;
+        const map = selectedMapId;
+        const baseHpForLevel = Math.floor(100 * Math.pow(1.16, n - 1));
+
+        if (map === 'cellblock') {
+          // צל הרפאים (The Phantom) — מהיר, פחות חיים, 15% התחמקות
+          bossType = 'phantom';
+          bossHp = baseHpForLevel * 3.5;
+          bossSpeed = 65 + Math.min(20, bossNum * 3);
+          bossRadius = 22;
+          bossColor = '#8e44ad';
+        } else if (map === 'warden') {
+          // אדון המהומות (Riot Master) — בינוני, מזמן מיניונים
+          bossType = 'riot';
+          bossHp = baseHpForLevel * 4.5;
+          bossSpeed = 45 + Math.min(12, bossNum * 2);
+          bossRadius = 28;
+          bossColor = '#c0392b';
+        } else {
+          // השרירן (The Bruiser) — איטי, חיים עצומים
+          bossType = 'bruiser';
+          bossHp = baseHpForLevel * 9;
+          bossSpeed = 28 + Math.min(6, bossNum);
+          bossRadius = 30 + Math.min(6, bossNum);
+          bossColor = '#e67e22';
+        }
+
+        // הפעל אזהרת בוס
+        bossWarningTimer = 3.0;
+        screenShakeTimer = 2.0;
+        screenShakeIntensity = 6;
+        playSound('mortar');
+
+        return {
+          isBoss: true,
+          bossType,
+          type: 'strong',
+          label: t('bossWave').replace('{n}', bossNum),
+          count, hp: bossHp, reward,
+          speed: bossSpeed,
+          interval: 3.5,
+          color: bossColor,
+          radius: bossRadius,
+        };
+      }
+
+      const count    = Math.min(45, 8 + (n - 1) * 2);
+      const hp       = Math.floor(100 * Math.pow(1.16, n - 1));
+      const speed    = Math.min(150, 75 + (n - 1) * 4);
+      const interval = Math.max(0.30, 1.0 - (n - 1) * 0.05);
+      const reward   = Math.max(15, Math.floor(hp / 12));
+
+      const type = n >= 8 ? 'fast' : n >= 4 ? 'strong' : 'norm';
+      return {
+        isBoss: false,
+        type,
+        label: n >= 8 ? t('enemyFast') : (n >= 4 ? t('enemyStrong') : t('enemyNorm')),
+        count, hp, speed, interval, reward,
+        color: n >= 8 ? '#e74c3c' : n >= 4 ? '#e67e22' : '#3498db',
+        radius: ENEMY_RADIUS,
+      };
+    }
+
+    const DIFFICULTIES = {
+      easy:   { budget: 150, lives: 15, hpMult: 1.0, i18n: 'diffiNameEasy'   },
+      normal: { budget: 100, lives: 10, hpMult: 1.0, i18n: 'diffiNameNormal' },
+      hard:   { budget:  75, lives:  5, hpMult: 1.1, i18n: 'diffiNameHard'  },
+    };
+
+    const enemies = [], turrets = [], projectiles = [], particles = [];
+    let phase='menu', waveIdx=0;
+    let breakTimer=INITIAL_DELAY, spawnedThisWave=0, spawnTimer=0;
+    let budget=100, lives=10, score=0;
+    let killedCount=0, escapedCount=0;
+    let budgetFlashTimer=0, livesFlashTimer=0, scoreFlashTimer=0;
+    let selectedType='gun';
+    let contextMenu = null;
+    let difficulty = 'normal';
+    let endShown = false;
+    let currentWave = null;
+
+    // ── שיא אישי ──
+    const HISCORE_KEY = 'prison-td-hiscore-v1';
+    let hiScore = parseInt(localStorage.getItem(HISCORE_KEY) || '0', 10);
+
+    function updateHiScoreDisplay() {
+      const el = document.getElementById('hiScoreLabel');
+      if (hiScore > 0) {
+        el.textContent = `⭐ ${t('record')}: ${hiScore.toLocaleString()} ${t('scorePts').replace('{s}','')}`;
+        el.classList.remove('empty');
+      } else {
+        el.textContent = t('noRecord');
+        el.classList.add('empty');
+      }
+    }
+
+    function startGame(diff) {
+      difficulty = diff;
+      loadMap(selectedMapId);
+      const d = DIFFICULTIES[diff];
+      enemies.length = turrets.length = projectiles.length = particles.length = 0;
+      fireZones.length = 0; chainLightnings.length = 0;
+      phase='break'; waveIdx=0;
+      breakTimer=INITIAL_DELAY; spawnedThisWave=0; spawnTimer=0;
+      budget = d.budget + (profile.skills.economy * 25);
+      lives  = d.lives;
+      score = 0;
+      killedCount = escapedCount = 0;
+      budgetFlashTimer = livesFlashTimer = scoreFlashTimer = 0;
+      selectedType='gun';
+      contextMenu = null;
+      currentWave = null;
+      endShown = false;
+      updateBuildMenuUI();
+      document.getElementById('mainMenu').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+    }
+
+    function backToMainMenu() {
+      enemies.length = turrets.length = projectiles.length = particles.length = 0;
+      phase = 'menu';
+      contextMenu = null;
+      selectedTurret = null;
+      towerPanel.classList.remove('visible');
+      endShown = false;
+      updateHiScoreDisplay();
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('mainMenu').classList.remove('hidden');
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function showEndScreen() {
+      const isNewRecord = score > hiScore;
+      if (isNewRecord) {
+        hiScore = score;
+        try { localStorage.setItem(HISCORE_KEY, String(hiScore)); } catch (e) {}
+      }
+      // עדכון פרופיל
+      profile.games++;
+      if (waveIdx > profile.maxWave) profile.maxWave = waveIdx;
+      profile.xp += (waveIdx * 50) + score;
+      saveProfile();
+
+      const stats = document.getElementById('endStats');
+      const dn = t(DIFFICULTIES[difficulty].i18n);
+      const lvl = getLevel();
+      const rank = getRank(lvl);
+      stats.innerHTML = `
+        ${t('survived').replace('{w}', waveIdx).replace('{d}', dn)}
+        <span class="end-score-big">${score.toLocaleString()} ${t('scorePts').replace('{s}','')}</span>
+        <span style="font-size:13px;color:#95a5a6;">
+          ${t('killed')}: <strong>${killedCount}</strong> · ${t('escaped')}: <strong>${escapedCount}</strong>
+          · ${t('record')}: <strong>${hiScore.toLocaleString()}</strong>
+        </span>
+        <span style="font-size:13px;color:#9b59b6;margin-top:4px;">+${(waveIdx * 50) + score} XP • Lv.${lvl} ${currentLang === 'en' ? rank.titleEn : rank.title}</span>
+        ${isNewRecord ? `<span class="new-record">${t('newRecord')}</span>` : ''}
+      `;
+      document.getElementById('endScreen').classList.remove('hidden');
+    }
+
+    function renderMapSelector() {
+      const container = document.getElementById('mapSelector');
+      container.innerHTML = '';
+      const lvl = getLevel();
+      for (const [id, map] of Object.entries(MAPS)) {
+        const btn = document.createElement('button');
+        btn.className = 'map-btn' + (id === selectedMapId ? ' selected' : '');
+        const unlocked = lvl >= map.unlockLevel;
+        if (!unlocked) btn.classList.add('locked');
+        btn.innerHTML = unlocked
+          ? t(map.name)
+          : `${t(map.name)}<div class="map-lock">🔒 Lv.${map.unlockLevel}</div>`;
+        if (unlocked) {
+          btn.addEventListener('click', () => {
+            playSound('ui');
+            selectedMapId = id;
+            renderMapSelector();
+          });
+        }
+        container.appendChild(btn);
+      }
+    }
+
+    let pendingDiff = null;
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playSound('ui');
+        const diff = btn.dataset.diff;
+        // בדיקת הדרכה — רק פעם ראשונה במפת החצר
+        if (selectedMapId === 'yard' && !localStorage.getItem('tutorialDone')) {
+          pendingDiff = diff;
+          showStoryModal();
+        } else {
+          startGame(diff);
+        }
+      });
+    });
+    document.getElementById('endRestartBtn').addEventListener('click', () => startGame(difficulty));
+    document.getElementById('endMenuBtn').addEventListener('click', backToMainMenu);
+
+    // ── Story Modal (Typewriter) ──
+    const STORY_TEXT = 'קשב טירון! האסירים מתכננים הערב פריצה גדולה מחצר הכלא. אתה אחראי על מערך האבטחה. הצב מגדלי שמירה מהר, שדרג אותם, ואל תיתן לאף אחד לחצות את קו הסיום! הכסף שתרוויח הלילה ישמש אותנו למחקר... בהצלחה!';
+    let storyInterval = null;
+
+    function showStoryModal() {
+      const modal = document.getElementById('storyModal');
+      const textEl = document.getElementById('storyText');
+      const startBtn = document.getElementById('storyStartBtn');
+      modal.classList.add('show');
+      startBtn.disabled = true;
+      textEl.innerHTML = '<span class="cursor"></span>';
+
+      let charIdx = 0;
+      clearInterval(storyInterval);
+      storyInterval = setInterval(() => {
+        if (charIdx < STORY_TEXT.length) {
+          textEl.innerHTML = STORY_TEXT.substring(0, charIdx + 1) + '<span class="cursor"></span>';
+          charIdx++;
+        } else {
+          clearInterval(storyInterval);
+          storyInterval = null;
+          textEl.innerHTML = STORY_TEXT;
+          startBtn.disabled = false;
+        }
+      }, 30);
+    }
+
+    function closeStoryAndStart() {
+      clearInterval(storyInterval);
+      storyInterval = null;
+      document.getElementById('storyModal').classList.remove('show');
+      localStorage.setItem('tutorialDone', '1');
+      if (pendingDiff) {
+        startGame(pendingDiff);
+        pendingDiff = null;
+      }
+    }
+
+    document.getElementById('storyStartBtn').addEventListener('click', closeStoryAndStart);
+    document.getElementById('storySkipBtn').addEventListener('click', closeStoryAndStart);
+
+    class Particle {
+      constructor(x, y, opts) {
+        this.x=x; this.y=y;
+        this.vx=opts.vx; this.vy=opts.vy;
+        this.life=opts.life; this.maxLife=opts.life;
+        this.color=opts.color; this.radius=opts.radius;
+        this.gravity=opts.gravity||0;
+        this.friction=opts.friction||0.96;
+        this.glow=opts.glow||false;
+      }
+      update(dt) {
+        this.x += this.vx*dt; this.y += this.vy*dt;
+        this.vy += this.gravity*dt; this.vx *= this.friction;
+        this.life -= dt;
+      }
+      draw() {
+        const a = Math.max(0, this.life / this.maxLife);
+        ctx.globalAlpha = a;
+        if (this.glow) { ctx.shadowColor = this.color; ctx.shadowBlur = 10; }
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius * a + 0.5, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+    }
+    function spawnSparks(x, y, color, count=4) {
+      if (fxQuality === 'low') return;
+      for (let i=0; i<count; i++) {
+        const ang = Math.random()*Math.PI*2;
+        const spd = 60 + Math.random()*120;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd,
+          life: 0.25 + Math.random()*0.2,
+          color, radius: 1.5 + Math.random()*1.2,
+          gravity: 80, glow: true,
+        }));
+      }
+    }
+    function spawnDeath(x, y, color, isBoss=false) {
+      const n = isBoss ? 50 : 22;
+      for (let i=0; i<n; i++) {
+        const ang = Math.random()*Math.PI*2;
+        const spd = 60 + Math.random()*(isBoss ? 320 : 200);
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - Math.random()*60,
+          life: 0.55 + Math.random()*0.65,
+          color: i%4===0 ? '#ffffff' : color,
+          radius: (isBoss ? 3 : 2) + Math.random()*2.5,
+          gravity: 110, friction: 0.94,
+          glow: i%4===0,
+        }));
+      }
+      const ringCount = isBoss ? 32 : 16;
+      for (let i=0; i<ringCount; i++) {
+        const ang = (i/ringCount)*Math.PI*2;
+        const spd = isBoss ? 320 : 220;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd,
+          life: isBoss ? 0.5 : 0.3, color: '#ffffff',
+          radius: 2, gravity: 0, friction: 0.92, glow: true,
+        }));
+      }
+    }
+    function spawnSellDust(x, y) {
+      for (let i=0; i<24; i++) {
+        const ang = Math.random()*Math.PI*2;
+        const spd = 40 + Math.random()*100;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 30,
+          life: 0.7 + Math.random()*0.4,
+          color: i%3===0 ? '#f1c40f' : '#95a5a6',
+          radius: 1.8 + Math.random()*2,
+          gravity: 90, glow: i%4===0,
+        }));
+      }
+    }
+    function spawnUpgradeFx(x, y) {
+      for (let i=0; i<24; i++) {
+        const ang = (i/24)*Math.PI*2;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang)*130, vy: Math.sin(ang)*130 - 40,
+          life: 0.65, color: i%2===0 ? '#f1c40f' : '#fff',
+          radius: 3, glow: true, gravity: 70, friction: 0.92,
+        }));
+      }
+    }
+    function spawnExplosion(x, y, radius) {
+      if (fxQuality === 'low') { spawnSparks(x, y, '#e74c3c', 6); return; }
+      // גל הדף (shockwave ring)
+      particles.push(new Particle(x, y, {
+        vx: 0, vy: 0, life: 0.35,
+        color: 'rgba(255,200,50,0.4)', radius: 4,
+        gravity: 0, friction: 1.0, glow: true,
+        isShockwave: true, shockRadius: 0, shockMaxRadius: radius * 1.8,
+      }));
+      // ניצוצות אש
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2;
+        const spd = radius * 1.5 + Math.random() * 80;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 0.5 + Math.random() * 0.3,
+          color: i % 3 === 0 ? '#f39c12' : i % 3 === 1 ? '#e74c3c' : '#fff',
+          radius: 3 + Math.random() * 3,
+          gravity: 60, friction: 0.92, glow: true,
+        }));
+      }
+      // עשן שחור (smoke clouds)
+      for (let i = 0; i < 8; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 15 + Math.random() * 35;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 20,
+          life: 0.8 + Math.random() * 0.6,
+          color: `rgba(30,30,30,${0.4 + Math.random() * 0.3})`,
+          radius: 8 + Math.random() * 10,
+          gravity: -30, friction: 0.96, glow: false,
+        }));
+      }
+      // הבזק מרכזי
+      for (let i = 0; i < 12; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 30 + Math.random() * 60;
+        particles.push(new Particle(x, y, {
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 0.3 + Math.random() * 0.2,
+          color: '#fff',
+          radius: 4 + Math.random() * 3,
+          gravity: 0, friction: 0.95, glow: true,
+        }));
+      }
+      // בור על הרצפה
+      craters.push({ x, y, r: radius * 0.4, life: 4.0 });
+      // Screen shake
+      screenShakeTimer = 0.3;
+      screenShakeIntensity = Math.max(screenShakeIntensity, 6);
+    }
+
+    function updateBuildMenuUI() {
+      document.querySelectorAll('.tower-btn').forEach(btn => {
+        const type = btn.dataset.type;
+        btn.classList.toggle('selected', type === selectedType);
+        btn.classList.toggle('broke', budget < TURRET_TYPES[type].cost);
+      });
+    }
+
+    // ── Tower Side Panel ──
+    let selectedTurret = null;
+    const towerPanel = document.getElementById('towerPanel');
+
+    function updateTowerPanel(turr) {
+      selectedTurret = turr;
+      if (!turr) { towerPanel.classList.remove('visible'); return; }
+      towerPanel.classList.add('visible');
+      const cfg = TURRET_TYPES[turr.type];
+      const eff = effCfg(turr);
+      const typeNames = { gun: 'מקלע', taser: 'טייזר', mortar: 'מרגמה', sniper: 'צלף', cryo: 'הקפאה' };
+
+      // שם + רמה
+      document.getElementById('tpName').textContent = `${typeNames[turr.type] || turr.type} Lv.${turr.level}`;
+
+      // כוכבים — 0 = ☆☆, 1 שדרוג = ★☆, מקסימום = ★★
+      const stars = turr.level >= 3 ? '★★' : turr.level >= 2 ? '★☆' : '☆☆';
+      document.getElementById('tpStars').textContent = stars;
+      document.getElementById('tpStars').style.color = turr.level >= 3 ? '#f1c40f' : turr.level >= 2 ? '#e67e22' : '#555';
+
+      // ספרייט
+      const spriteKeys = { gun: 'hitman1_gun', taser: 'hitman1_gun', mortar: 'hitman1_machine', sniper: 'hitman1_silencer', cryo: 'hitman1_machine' };
+      const spriteEl = document.getElementById('tpSprite');
+      spriteEl.innerHTML = '';
+      const spriteImg = ASSETS[spriteKeys[turr.type]];
+      if (spriteImg) {
+        const img = document.createElement('img');
+        img.src = spriteImg.src;
+        spriteEl.appendChild(img);
+      }
+
+      // סטטיסטיקות
+      document.getElementById('tpDmg').textContent = eff.damage;
+      document.getElementById('tpRange').textContent = eff.range;
+      document.getElementById('tpSpeed').textContent = (eff.shootInterval || cfg.shootInterval).toFixed(2) + 's';
+      document.getElementById('tpSpent').textContent = '$' + turr.totalSpent;
+
+      // כפתורי התבייתות
+      const targetDiv = document.getElementById('tpTargetBtns');
+      targetDiv.innerHTML = '';
+      const modeLabels = { first: 'ראשון', last: 'אחרון', strongest: 'חזק' };
+      for (const mode of TARGET_MODES) {
+        const btn = document.createElement('button');
+        btn.className = 'tp-target-btn' + (turr.targetMode === mode ? ' active' : '');
+        btn.textContent = modeLabels[mode] || mode;
+        btn.onclick = () => { turr.targetMode = mode; updateTowerPanel(turr); };
+        targetDiv.appendChild(btn);
+      }
+
+      // כפתור שדרוג
+      const upgBtn = document.getElementById('tpUpgradeBtn');
+      const maxed = turr.level >= 3;
+      const nextUpg = turr.level === 1 ? cfg.upgrade : (turr.level === 2 ? cfg.upgrade3 : null);
+      const upgCost = nextUpg ? nextUpg.cost : 0;
+      const canAfford = nextUpg && budget >= upgCost;
+      if (maxed) {
+        upgBtn.textContent = '✓ מקסימום ★★';
+        upgBtn.className = 'tp-btn maxed';
+        upgBtn.disabled = true;
+      } else {
+        upgBtn.textContent = `⬆ שדרג — $${upgCost}`;
+        upgBtn.className = 'tp-btn upgrade';
+        upgBtn.disabled = !canAfford;
+      }
+      upgBtn.onclick = () => {
+        if (maxed || !canAfford) return;
+        budget -= upgCost;
+        turr.level++;
+        turr.totalSpent += upgCost;
+        updateTowerPanel(turr);
+        updateBuildMenuUI();
+      };
+
+      // כפתור מכירה
+      const sellBtn = document.getElementById('tpSellBtn');
+      const refund = Math.floor(turr.totalSpent * SELL_REFUND_PCT);
+      sellBtn.textContent = `💰 מכור — $${refund}`;
+      sellBtn.onclick = () => {
+        budget += refund;
+        const idx = turrets.indexOf(turr);
+        if (idx >= 0) turrets.splice(idx, 1);
+        updateTowerPanel(null);
+        updateBuildMenuUI();
+      };
+    }
+
+    document.querySelectorAll('.tower-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (phase === 'menu') return;
+        selectedType = btn.dataset.type;
+        updateTowerPanel(null); // סגור פאנל כשבוחרים מגדל חדש
+        updateBuildMenuUI();
+      });
+    });
+
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (e.key === 'Escape') {
+        if (phase === 'gameover') backToMainMenu();
+        else if (selectedTurret) updateTowerPanel(null);
+        else if (contextMenu) contextMenu = null;
+      }
+      if (phase === 'menu') return;
+      if (k === 'r') startGame(difficulty);
+      if (k === '1') { selectedType = 'gun';    updateBuildMenuUI(); }
+      if (k === '2') { selectedType = 'taser';  updateBuildMenuUI(); }
+      if (k === '3') { selectedType = 'mortar'; updateBuildMenuUI(); }
+      if (k === '4') { selectedType = 'sniper'; updateBuildMenuUI(); }
+      if (k === '5') { selectedType = 'cryo';   updateBuildMenuUI(); }
+    });
+
+    const CTX_W = 210, CTX_H = 50, CTX_GAP = 14;
+    function ctxMenuRect() {
+      if (!contextMenu) return null;
+      const t = contextMenu.turret;
+      let y = t.y - TURRET_SIZE/2 - CTX_H - CTX_GAP;
+      let above = true;
+      if (y < 50) { y = t.y + TURRET_SIZE/2 + CTX_GAP; above = false; }
+      const x = Math.max(8, Math.min(CANVAS_W - CTX_W - 8, t.x - CTX_W/2));
+      return { x, y, above };
+    }
+    function hitMenuButton(mx, my) {
+      const r = ctxMenuRect(); if (!r) return null;
+      if (mx < r.x || mx > r.x + CTX_W || my < r.y || my > r.y + CTX_H) return null;
+      const btnW = (CTX_W - 12) / 2;
+      const btn1X = r.x + 4;
+      const btn2X = btn1X + btnW + 4;
+      if (mx >= btn1X && mx <= btn1X + btnW) return 'upgrade';
+      if (mx >= btn2X && mx <= btn2X + btnW) return 'sell';
+      return null;
+    }
+    function tryUpgrade(t) {
+      const cfg = TURRET_TYPES[t.type];
+      if (t.level >= 3) return;
+      if (t.level === 1) {
+        if (!cfg.upgrade) return;
+        if (budget < cfg.upgrade.cost) { budgetFlashTimer = 0.45; return; }
+        budget -= cfg.upgrade.cost;
+        t.totalSpent += cfg.upgrade.cost;
+        t.level = 2;
+        spawnUpgradeFx(t.x, t.y);
+      } else if (t.level === 2) {
+        if (!cfg.upgrade3) return;
+        if (budget < cfg.upgrade3.cost) { budgetFlashTimer = 0.45; return; }
+        budget -= cfg.upgrade3.cost;
+        t.totalSpent += cfg.upgrade3.cost;
+        t.level = 3;
+        spawnUpgradeFx(t.x, t.y);
+      }
+    }
+    function sellTurret(t) {
+      const refund = Math.floor(t.totalSpent * SELL_REFUND_PCT);
+      budget += refund;
+      spawnSellDust(t.x, t.y);
+      const idx = turrets.indexOf(t);
+      if (idx !== -1) turrets.splice(idx, 1);
+    }
+
+    canvas.addEventListener('mousedown', e => {
+      if (phase === 'menu' || phase === 'gameover') return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width  / rect.width);
+      const my = (e.clientY - rect.top)  * (canvas.height / rect.height);
+
+      if (e.button === 2) {
+        const onTurret = turrets.find(t =>
+          Math.hypot(t.x - mx, t.y - my) <= TURRET_SIZE/2 + 4);
+        contextMenu = onTurret ? { turret: onTurret } : null;
+        return;
+      }
+      if (e.button !== 0) return;
+
+      if (contextMenu) {
+        const action = hitMenuButton(mx, my);
+        if (action === 'upgrade') {
+          const t = contextMenu.turret;
+          const cfg = TURRET_TYPES[t.type];
+          const nextUpg = t.level === 1 ? cfg.upgrade : (t.level === 2 ? cfg.upgrade3 : null);
+          if (nextUpg && budget >= nextUpg.cost) {
+            tryUpgrade(t); contextMenu = null;
+          } else if (nextUpg && budget < nextUpg.cost) {
+            budgetFlashTimer = 0.45;
+          }
+          return;
+        }
+        if (action === 'sell') {
+          sellTurret(contextMenu.turret);
+          contextMenu = null;
+          return;
+        }
+        contextMenu = null;
+        return;
+      }
+
+      const clicked = turrets.find(t =>
+        Math.hypot(t.x - mx, t.y - my) <= TURRET_SIZE/2 + 4);
+      if (clicked) {
+        updateTowerPanel(clicked);
+        return;
+      }
+      updateTowerPanel(null); // סגור פאנל
+      const col = Math.floor(mx / TILE);
+      const row = Math.floor(my / TILE);
+      if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+      if (PATH_SET.has(`${col},${row}`) || DECO_SET.has(`${col},${row}`)) return;
+      const tooClose = turrets.some(t =>
+        Math.hypot(t.x - mx, t.y - my) < TURRET_MIN_SPACING);
+      if (tooClose) return;
+      const cfg = TURRET_TYPES[selectedType];
+      if (budget < cfg.cost) { budgetFlashTimer = 0.45; return; }
+      budget -= cfg.cost;
+      turrets.push({
+        x: mx, y: my, angle: 0, target: null,
+        shootCooldown: 0, targetMode: 'first',
+        type: selectedType,
+        recoil: 0, muzzleFlash: 0, spawnAnim: 0,
+        level: 1, totalSpent: cfg.cost,
+      });
+      for (let i=0; i<14; i++) {
+        const ang = (i/14)*Math.PI*2;
+        particles.push(new Particle(mx, my, {
+          vx: Math.cos(ang)*80, vy: Math.sin(ang)*80,
+          life: 0.35, color: cfg.colorActive,
+          radius: 2.5, glow: true, friction: 0.9,
+        }));
+      }
+    });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+      mouseY = (e.clientY - rect.top)  * (canvas.height / rect.height);
+    });
+    canvas.addEventListener('mouseleave', () => { mouseX = -999; mouseY = -999; });
+
+    function spawnEnemy(wave) {
+      const hp = Math.floor(wave.hp * DIFFICULTIES[difficulty].hpMult);
+      enemies.push({
+        x: WAYPOINTS[0].x, y: WAYPOINTS[0].y,
+        wpIdx: 1,
+        speed: wave.speed, baseSpeed: wave.speed, slowTimer: 0,
+        radius: wave.radius || ENEMY_RADIUS,
+        hp, maxHp: hp,
+        color: wave.color, dead: false,
+        distTraveled: 0, hitFlash: 0,
+        isBoss: !!wave.isBoss,
+        bossType: wave.bossType || null,
+        dodgeChance: wave.bossType === 'phantom' ? 0.15 : 0,
+        spawnTimer: wave.bossType === 'riot' ? 4.0 : 0,
+        type: wave.type || 'norm',
+        dx: 1, dy: 0,
+        reward: wave.reward || 15,
+      });
+    }
+    function updateWaves(dt) {
+      if (phase === 'break') {
+        breakTimer -= dt;
+        if (breakTimer <= 0) {
+          waveIdx++;
+          currentWave = generateWave(waveIdx);
+          phase = 'spawning';
+          spawnedThisWave = 0; spawnTimer = 0;
+        }
+      }
+      if (phase === 'spawning' && currentWave) {
+        spawnTimer += dt;
+        if (spawnTimer >= currentWave.interval && spawnedThisWave < currentWave.count) {
+          spawnTimer -= currentWave.interval;
+          spawnEnemy(currentWave);
+          spawnedThisWave++;
+        }
+        if (spawnedThisWave >= currentWave.count) phase = 'fighting';
+      }
+      if (phase === 'fighting' && enemies.length === 0) {
+        // אינסופי — תמיד עוברים לגל הבא
+        score += WAVE_CLEAR_BONUS;
+        scoreFlashTimer = 0.45;
+        // ריבית חכמה (interest skill)
+        const interestLvl = profile.skills.interest || 0;
+        if (interestLvl > 0) {
+          const bonus = Math.floor(budget * 0.05 * interestLvl);
+          budget += bonus;
+        }
+        phase = 'break';
+        breakTimer = BREAK_DURATION;
+      }
+    }
+    function updateEnemies(dt) {
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.dead) { enemies.splice(i,1); continue; }
+        if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt * 12);
+        if (e.slowTimer > 0) {
+          e.slowTimer -= dt;
+          if (e.slowTimer <= 0) { e.slowTimer = 0; e.speed = e.baseSpeed; }
+        }
+        // Riot Master: זימון מיניונים כל 4 שניות
+        if (e.bossType === 'riot' && !e.dead) {
+          e.spawnTimer -= dt;
+          if (e.spawnTimer <= 0) {
+            e.spawnTimer = 4.0;
+            for (let m = 0; m < 2; m++) {
+              enemies.push({
+                x: e.x + (Math.random() - 0.5) * 30,
+                y: e.y + (Math.random() - 0.5) * 30,
+                wpIdx: Math.max(1, e.wpIdx - 1),
+                speed: 75, baseSpeed: 75, slowTimer: 0,
+                radius: ENEMY_RADIUS,
+                hp: 60, maxHp: 60,
+                color: '#e74c3c', dead: false,
+                distTraveled: e.distTraveled, hitFlash: 0,
+                isBoss: false, bossType: null, dodgeChance: 0, spawnTimer: 0,
+                type: 'norm', dx: e.dx, dy: e.dy,
+                reward: 8,
+              });
+            }
+          }
+        }
+        // אפקט עשן לאויבים פגועים (<50% HP)
+        if (e.hp < e.maxHp * 0.5 && !e.dead && Math.random() < 0.08) {
+          particles.push(new Particle(e.x + (Math.random()-0.5)*10, e.y + (Math.random()-0.5)*10, {
+            vx: (Math.random()-0.5)*20, vy: -20 - Math.random()*30,
+            life: 0.6 + Math.random()*0.4, color: 'rgba(80,80,80,0.6)',
+            radius: 2 + Math.random()*2, gravity: -10,
+          }));
+        }
+        if (e.wpIdx >= WAYPOINTS.length) {
+          escapedCount++; lives--;
+          livesFlashTimer = 0.45;
+          if (lives <= 0) { lives = 0; phase = 'gameover'; }
+          enemies.splice(i,1);
+          continue;
+        }
+        const prevX = e.x, prevY = e.y;
+        const wp = WAYPOINTS[e.wpIdx];
+        const dx = wp.x - e.x, dy = wp.y - e.y;
+        const d  = Math.hypot(dx, dy);
+        if (d < 2) e.wpIdx++;
+        else {
+          const step = e.speed * dt;
+          e.x += (dx/d) * step; e.y += (dy/d) * step;
+          e.distTraveled += step;
+        }
+        const mdx = e.x - prevX, mdy = e.y - prevY;
+        if (mdx !== 0 || mdy !== 0) { e.dx = mdx; e.dy = mdy; }
+      }
+    }
+    function pickTarget(t) {
+      const cfg = effCfg(t);
+      let best = null, bestVal = null;
+      for (const e of enemies) {
+        if (e.dead) continue;
+        const rangeBonus = t.type === 'taser' ? (1 + (profile.skills.shock || 0) * 0.1) : 1;
+        if (Math.hypot(e.x - t.x, e.y - t.y) > cfg.range * rangeBonus) continue;
+        let v;
+        if (t.targetMode === 'first')     v =  e.distTraveled;
+        else if (t.targetMode === 'last') v = -e.distTraveled;
+        else                              v =  e.hp;
+        if (bestVal === null || v > bestVal) { best = e; bestVal = v; }
+      }
+      return best;
+    }
+    function updateTurrets(dt) {
+      for (const t of turrets) {
+        const cfg = effCfg(t);
+        if (t.spawnAnim < 1) t.spawnAnim = Math.min(1, t.spawnAnim + dt * 5);
+        if (t.recoil > 0)      t.recoil      = Math.max(0, t.recoil - dt * 8);
+        if (t.muzzleFlash > 0) t.muzzleFlash = Math.max(0, t.muzzleFlash - dt * 14);
+        const loseFactor = t.type === 'taser' ? (1 + (profile.skills.shock || 0) * 0.1) : 1;
+        if (t.target && (t.target.dead ||
+            Math.hypot(t.target.x - t.x, t.target.y - t.y) > cfg.range * loseFactor)) t.target = null;
+        t.target = pickTarget(t);
+        if (t.target) {
+          t.angle = Math.atan2(t.target.y - t.y, t.target.x - t.x);
+          t.shootCooldown -= dt;
+          if (t.shootCooldown <= 0) {
+            t.shootCooldown = cfg.shootInterval;
+            t.recoil = 1.0; t.muzzleFlash = 1.0;
+            playSound(t.type);
+            let fireAngle = t.angle;
+            // Minigun spread (gun L3)
+            if (t.type === 'gun' && t.level >= 3) {
+              fireAngle += (Math.random() - 0.5) * 0.15;
+            }
+            const gunHandOffset = 6; // היסט ליד הנשק
+            const barrelDist = TURRET_SIZE/2 + 6;
+            const sx = t.x + Math.cos(fireAngle) * barrelDist + Math.cos(fireAngle + Math.PI/2) * gunHandOffset;
+            const sy = t.y + Math.sin(fireAngle) * barrelDist + Math.sin(fireAngle + Math.PI/2) * gunHandOffset;
+            projectiles.push({
+              x: sx, y: sy, target: t.target,
+              speed: cfg.projSpeed, dmg: cfg.damage,
+              color: cfg.projColor, glow: cfg.projGlow,
+              outline: cfg.projOutline, radius: cfg.projRadius,
+              slow: cfg.slow, type: t.type,
+              aoe: cfg.aoe || null,
+              turretLevel: t.level,
+              napalm: cfg.napalm || false,
+              napalmDuration: cfg.napalmDuration || 0,
+              chainRange: cfg.chainRange || 0,
+              chainDmgMult: cfg.chainDmgMult || 0,
+              piercing: (t.type === 'gun' && (profile.skills.piercing || 0) > 0),
+            });
+          }
+        } else {
+          t.shootCooldown = Math.max(0, t.shootCooldown - dt);
+        }
+      }
+    }
+    function updateProjectiles(dt) {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        if (!p.target || p.target.dead) { projectiles.splice(i,1); continue; }
+        const dx = p.target.x - p.x, dy = p.target.y - p.y;
+        const d  = Math.hypot(dx, dy);
+        if (d < 8) {
+          // Phantom dodge: 15% סיכוי התחמקות
+          if (p.target.dodgeChance && Math.random() < p.target.dodgeChance) {
+            // הכדור עבר דרכו — אפקט ויזואלי
+            p.target.hitFlash = 0.3;
+            spawnSparks(p.x, p.y, '#8e44ad', 3);
+            projectiles.splice(i,1);
+            continue;
+          }
+          p.target.hp -= p.dmg;
+          p.target.hitFlash = 1.0;
+          if (p.slow) {
+            p.target.speed = p.target.baseSpeed * p.slow.factor;
+            p.target.slowTimer = p.slow.duration;
+          }
+          if (p.aoe) {
+            spawnExplosion(p.x, p.y, p.aoe.radius);
+            for (const enemy of enemies) {
+              if (enemy.dead) continue;
+              const dist = Math.hypot(enemy.x - p.x, enemy.y - p.y);
+              if (dist <= p.aoe.radius) {
+                const dmg = enemy === p.target ? p.dmg : Math.floor(p.dmg * p.aoe.splashMult);
+                enemy.hp -= dmg;
+                enemy.hitFlash = 1.0;
+                if (enemy.hp <= 0) {
+                  enemy.dead = true;
+                  killedCount++;
+                  profile.kills++; if (enemy.isBoss) profile.bosses++;
+                  let killReward = enemy.reward;
+                  if (enemy.isBoss && (profile.skills.bounty || 0) > 0) killReward *= 2;
+                  budget += killReward;
+                  score  += killReward;
+                  scoreFlashTimer = 0.3;
+                  spawnDeath(enemy.x, enemy.y, enemy.color, enemy.isBoss);
+                }
+              }
+            }
+              // Napalm (mortar L3)
+              if (p.napalm) {
+                const napalmBonus = (profile.skills.napalm || 0) * 60; // +1s = 60 frames
+                fireZones.push({ x: p.x, y: p.y, radius: p.aoe.radius, duration: p.napalmDuration + napalmBonus });
+              }
+           } else {
+            spawnSparks(p.x, p.y, p.glow, p.type === 'taser' ? 6 : 4);
+            // Chain lightning (taser L3)
+            if (p.type === 'taser' && p.chainRange > 0 && !p.target.dead) {
+              let closest = null, closestDist = Infinity;
+              for (const e of enemies) {
+                if (e.dead || e === p.target) continue;
+                const cd = Math.hypot(e.x - p.target.x, e.y - p.target.y);
+                if (cd <= p.chainRange && cd < closestDist) { closest = e; closestDist = cd; }
+              }
+              if (closest) {
+                const chainDmg = Math.floor(p.dmg * p.chainDmgMult);
+                closest.hp -= chainDmg;
+                closest.hitFlash = 1.0;
+                if (p.slow) {
+                  closest.speed = closest.baseSpeed * p.slow.factor;
+                  closest.slowTimer = p.slow.duration;
+                }
+                chainLightnings.push({ x1: p.target.x, y1: p.target.y, x2: closest.x, y2: closest.y, life: 0.2 });
+                if (closest.hp <= 0) {
+                  closest.dead = true;
+                  killedCount++;
+                  profile.kills++; if (closest.isBoss) profile.bosses++;
+                  budget += closest.reward; score += closest.reward;
+                  scoreFlashTimer = 0.3;
+                  spawnDeath(closest.x, closest.y, closest.color, closest.isBoss);
+                }
+              }
+            }
+            if (p.target.hp <= 0) {
+              p.target.dead = true;
+              killedCount++;
+              profile.kills++; if (p.target.isBoss) profile.bosses++;
+              let reward = p.target.reward;
+              if (p.target.isBoss && (profile.skills.bounty || 0) > 0) reward *= 2;
+              budget += reward;
+              score  += reward;
+              scoreFlashTimer = 0.3;
+              spawnDeath(p.target.x, p.target.y, p.target.color, p.target.isBoss);
+            }
+          }
+          // Piercing: 15% סיכוי לחדור לאויב הבא
+          if (p.piercing && Math.random() < 0.15) {
+            let nextTarget = null, closestDist = Infinity;
+            for (const e of enemies) {
+              if (e.dead || e === p.target) continue;
+              const cd = Math.hypot(e.x - p.x, e.y - p.y);
+              if (cd < 80 && cd < closestDist) { nextTarget = e; closestDist = cd; }
+            }
+            if (nextTarget) {
+              p.target = nextTarget;
+              continue; // לא מוחק—ממשיך
+            }
+          }
+          projectiles.splice(i,1);
+        } else {
+          const step = p.speed * dt;
+          p.x += (dx/d) * step; p.y += (dy/d) * step;
+        }
+      }
+    }
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update(dt);
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+    }
+    function update(dt) {
+      if (phase === 'menu') return;
+      if (phase === 'gameover') {
+        if (!endShown) { showEndScreen(); endShown = true; }
+        updateParticles(dt);
+        return;
+      }
+      updateWaves(dt); updateEnemies(dt);
+      updateTurrets(dt); updateProjectiles(dt);
+      updateParticles(dt);
+      // Chain lightning decay
+      for (let i = chainLightnings.length - 1; i >= 0; i--) {
+        chainLightnings[i].life -= dt;
+        if (chainLightnings[i].life <= 0) chainLightnings.splice(i, 1);
+      }
+      // Fire zones (napalm)
+      for (let i = fireZones.length - 1; i >= 0; i--) {
+        const fz = fireZones[i];
+        fz.duration--;
+        if (fz.duration <= 0) { fireZones.splice(i, 1); continue; }
+        for (const e of enemies) {
+          if (e.dead) continue;
+          if (Math.hypot(e.x - fz.x, e.y - fz.y) <= fz.radius) {
+            e.hp -= 0.5;
+            if (e.hp <= 0) {
+              e.dead = true;
+              killedCount++;
+              profile.kills++; if (e.isBoss) profile.bosses++;
+              budget += e.reward; score += e.reward;
+              scoreFlashTimer = 0.3;
+              spawnDeath(e.x, e.y, e.color, e.isBoss);
+            }
+          }
+        }
+      }
+      if (budgetFlashTimer > 0) budgetFlashTimer -= dt;
+      if (livesFlashTimer  > 0) livesFlashTimer  -= dt;
+      if (scoreFlashTimer  > 0) scoreFlashTimer  -= dt;
+      updateBuildMenuUI();
+    }
+
+    function rRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+r, r);
+      ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+      ctx.arcTo(x, y+h, x, y+h-r, r);
+      ctx.arcTo(x, y, x+r, y, r);
+      ctx.closePath();
+    }
+        function drawFloor() {
+      if (!floorCache) generateFloorCache();
+      ctx.drawImage(floorCache, 0, 0);
+      // בורות מפיצוצים (דינמיים)
+      for (let i = craters.length - 1; i >= 0; i--) {
+        const cr = craters[i];
+        cr.life -= 0.016;
+        if (cr.life <= 0) { craters.splice(i, 1); continue; }
+        const alpha = Math.min(1, cr.life / 1.5) * 0.4;
+        ctx.fillStyle = `rgba(10,8,5,${alpha})`;
+        ctx.beginPath(); ctx.arc(cr.x, cr.y, cr.r, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = `rgba(40,30,15,${alpha * 0.6})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cr.x, cr.y, cr.r + 2, 0, Math.PI*2); ctx.stroke();
+      }
+    }
+    function drawWarningBands() {
+      ctx.fillStyle = STRIPE_PATTERN;
+      ctx.fillRect(0, 44, CANVAS_W, 6);
+      ctx.fillRect(0, CANVAS_H - 6, CANVAS_W, 6);
+    }
+        function drawExitWarning(time) {
+      if (!WAYPOINTS.length) return;
+      const exitC = WAYPOINTS[WAYPOINTS.length - 1];
+      const r = 38 + Math.sin(time * 0.005) * 5;
+      ctx.save();
+      ctx.globalAlpha = 0.3 + Math.sin(time * 0.005) * 0.15;
+      ctx.strokeStyle = STRIPE_PATTERN;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(exitC.x - 5, exitC.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function drawMarkers(time) {
+      if (!WAYPOINTS.length) return;
+      const pulse = 0.7 + Math.sin(time * 0.005) * 0.3;
+      const inP = WAYPOINTS[5];
+      const outP = WAYPOINTS[WAYPOINTS.length - 5];
+      ctx.shadowColor = '#2ecc71'; ctx.shadowBlur = 15;
+      ctx.fillStyle = `rgba(46,204,113,${pulse})`;
+      ctx.beginPath(); ctx.arc(inP.x, inP.y, 14, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#2ecc71';
+      ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🚪', inP.x, inP.y);
+      ctx.shadowColor = '#e74c3c'; ctx.shadowBlur = 18;
+      ctx.fillStyle = `rgba(231,76,60,${pulse})`;
+      ctx.beginPath(); ctx.arc(outP.x, outP.y, 14, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#e74c3c';
+      ctx.fillText('🏁', outP.x, outP.y);
+    }
+    function drawEnemy(e, time) {
+      if (e.slowTimer > 0) {
+        const intensity = Math.min(1, e.slowTimer / 2);
+        const pulse = 0.6 + Math.sin(time * 0.012) * 0.3;
+        ctx.fillStyle = `rgba(127,219,255,${0.18 * intensity})`;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 7, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = `rgba(127,219,255,${0.85 * pulse * intensity})`;
+        ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 4, 0, Math.PI*2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // הילת בוס
+      if (e.isBoss) {
+        const pulse = 0.5 + Math.sin(time * 0.008) * 0.3;
+        ctx.fillStyle = `rgba(155,89,182,${0.3 * pulse})`;
+        ctx.shadowColor = e.color; ctx.shadowBlur = 25;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius + 6, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      // ציור ספרייט מסובב לכיוון ההליכה + אנימציית הליכה
+      const angle = (e.dx || e.dy) ? Math.atan2(e.dy, e.dx) : 0;
+      const spriteKey = e.isBoss ? 'zoimbie1_stand' : 'zoimbie1_hold';
+      const img = ASSETS[spriteKey];
+      const baseDrawSize = e.radius * (e.isBoss ? 3.5 : 2.8);
+
+      // אנימציית פגיעה — כיווץ והחזרה
+      const hitScale = e.hitFlash > 0 ? (1 - e.hitFlash * 0.12) : 1;
+
+      // אנימציית הליכה — התנדנדות (wobble) + מתיחה
+      const walkCycle = e.distTraveled * 0.12;
+      const wobbleAngle = Math.sin(walkCycle) * 0.08;         // rotation wobble ±~4.5°
+      const stretchY = 1 + Math.sin(walkCycle * 2) * 0.04;   // subtle vertical stretch
+      const stretchX = 1 - Math.sin(walkCycle * 2) * 0.03;   // subtle horizontal squeeze
+      const bobY = Math.abs(Math.sin(walkCycle)) * 2;         // vertical bob 0-2px
+
+      const drawSize = baseDrawSize * hitScale;
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(e.x, e.y - bobY);
+        ctx.rotate(angle + wobbleAngle);
+        ctx.scale(stretchX * hitScale, stretchY * hitScale);
+        // גוון אדמדם לאויבים מהירים / אפקט פגיעה לאויבים עם <50% חיים
+        const hpRatio = e.hp / e.maxHp;
+        if (e.type === 'fast') {
+          ctx.filter = 'hue-rotate(-40deg) saturate(1.4)';
+        } else if (hpRatio < 0.5 && !e.isBoss) {
+          ctx.filter = `saturate(0.5) brightness(${0.6 + hpRatio * 0.4})`;
+        }
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+        if (e.hitFlash > 0) ctx.globalAlpha = 0.5 + e.hitFlash * 0.5;
+        ctx.drawImage(img, -baseDrawSize/2, -baseDrawSize/2, baseDrawSize, baseDrawSize);
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.filter = 'none';
+        ctx.restore();
+        // הבזק פגיעה — עיגול לבן
+        if (e.hitFlash > 0) {
+          ctx.globalAlpha = e.hitFlash * 0.5;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.radius * hitScale, 0, Math.PI*2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+        ctx.fillStyle = e.hitFlash > 0 ? '#fff' : e.color;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.radius * hitScale, 0, Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      }
+      // כתר לבוס
+      if (e.isBoss) {
+        ctx.font = `${e.radius * 0.9}px serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('👑', e.x, e.y - bobY - 1);
+      }
+      const ratio = e.hp / e.maxHp;
+      const barW = e.radius * 2.4, barH = e.isBoss ? 6 : 4;
+      const bx = e.x - barW/2, by = e.y - e.radius - 9 - bobY;
+      ctx.fillStyle = '#7b241c'; ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = ratio > 0.5 ? '#2ecc71' : ratio > 0.25 ? '#f39c12' : '#e74c3c';
+      ctx.fillRect(bx, by, barW * ratio, barH);
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.5;
+      ctx.strokeRect(bx, by, barW, barH);
+    }
+    function drawTurretRange(t) {
+      const cfg = effCfg(t);
+      const hovered = Math.hypot(t.x - mouseX, t.y - mouseY) < TURRET_SIZE;
+      const showCtx = contextMenu && contextMenu.turret === t;
+      if (!hovered && !showCtx) return;
+      const locked = t.target != null;
+      const baseColor = t.type === 'mortar' ? '155,89,182' : t.type === 'taser' ? '127,219,255' : '255,235,59';
+      const rangeBonus = t.type === 'taser' ? (1 + (profile.skills.shock || 0) * 0.1) : 1;
+      const effectiveRange = cfg.range * rangeBonus;
+      ctx.fillStyle = locked ? 'rgba(231,76,60,0.07)' : `rgba(${baseColor},0.05)`;
+      ctx.beginPath(); ctx.arc(t.x, t.y, effectiveRange, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = locked ? 'rgba(231,76,60,0.45)' : `rgba(${baseColor},0.30)`;
+      ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(t.x, t.y, effectiveRange, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    function easeOutBack(t) {
+      const c1 = 1.70158, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+    function drawTurretBody(t) {
+      const cfg = effCfg(t);
+      const scale = easeOutBack(t.spawnAnim);
+      const drawSize = TURRET_SIZE * scale * 2.5;
+
+      // אנימציית רתע (Recoil)
+      const recoilOffset = t.recoil * 5;
+
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.angle);
+      ctx.translate(-recoilOffset, 0);
+
+      // צל
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+
+      // סקין לפי סוג הנשק
+      const typeAssets = {
+        gun: 'hitman1_gun',
+        taser: 'hitman1_gun',
+        mortar: 'hitman1_machine',
+        sniper: 'hitman1_silencer',
+        cryo: 'hitman1_machine'
+      };
+      const baseImg = ASSETS[typeAssets[t.type]] || ASSETS['hitman1_gun'];
+      
+      const typeFilters = {
+        gun: 'hue-rotate(0deg)',
+        taser: 'hue-rotate(180deg) saturate(1.5)',
+        mortar: 'hue-rotate(270deg) saturate(1.3)',
+        sniper: 'grayscale(1) brightness(0.6)',
+        cryo: 'hue-rotate(180deg) brightness(1.4)',
+      };
+      ctx.filter = typeFilters[t.type] || 'none';
+
+      if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
+        ctx.drawImage(baseImg, -drawSize/2, -drawSize/2, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = t.target ? cfg.colorActive : cfg.color;
+        const half = (TURRET_SIZE / 2) * scale;
+        ctx.fillRect(-half, -half, half*2, half*2);
+      }
+      ctx.filter = 'none';
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+      // Muzzle flash משודרג — פלש כפול עם קרני אור
+      if (t.muzzleFlash > 0 && t.spawnAnim > 0.8) {
+        const barrelEnd = TURRET_SIZE/2 + 6;
+        const mfx = barrelEnd + 2 - recoilOffset; // קצה הנשק (כיוון +X = ימינה = קדימה)
+        const mfy = 6; // היסט ליד הנשק
+        const flashSize = 4 + t.muzzleFlash * 8;
+
+        ctx.globalAlpha = t.muzzleFlash;
+
+        // זוהר חיצוני גדול
+        ctx.shadowColor = cfg.muzzleGlow; ctx.shadowBlur = 35;
+        ctx.fillStyle = cfg.muzzleGlow;
+        ctx.beginPath();
+        ctx.arc(mfx, mfy, flashSize * 1.5, 0, Math.PI*2); ctx.fill();
+
+        // ליבה בהירה
+        ctx.shadowBlur = 15;
+        ctx.fillStyle = cfg.muzzleColor;
+        ctx.beginPath();
+        ctx.arc(mfx, mfy, flashSize, 0, Math.PI*2); ctx.fill();
+
+        // קרני אש
+        ctx.strokeStyle = cfg.muzzleColor; ctx.lineWidth = 2;
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + t.muzzleFlash * 3;
+          const len = 6 + t.muzzleFlash * 12;
+          ctx.beginPath();
+          ctx.moveTo(mfx, mfy);
+          ctx.lineTo(mfx + Math.cos(a) * len, mfy + Math.sin(a) * len);
+          ctx.stroke();
+        }
+
+        // חלקיקי ניצוצות קטנים
+        ctx.fillStyle = '#fff';
+        for (let i = 0; i < 3; i++) {
+          const sparkA = Math.random() * Math.PI * 2;
+          const sparkR = flashSize * (0.5 + Math.random());
+          ctx.beginPath();
+          ctx.arc(mfx + Math.cos(sparkA) * sparkR, mfy + Math.sin(sparkA) * sparkR, 1.5, 0, Math.PI*2);
+          ctx.fill();
+        }
+
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+
+      // תווית מצב (מחוץ לרוטציה)
+      if (t.spawnAnim > 0.6) {
+        const star = t.level >= 2 ? '⭐ ' : '';
+        const label = star + getTargetLabel(t.targetMode);
+        ctx.font = 'bold 11px Arial';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        const w = ctx.measureText(label).width + 10;
+        const ly = t.y - TURRET_SIZE/2 - 6;
+        ctx.fillStyle = 'rgba(0,0,0,0.78)';
+        ctx.fillRect(t.x - w/2, ly - 13, w, 14);
+        ctx.fillStyle = '#f1c40f';
+        if (t.level >= 2) { ctx.shadowColor = '#f1c40f'; ctx.shadowBlur = 6; }
+        ctx.fillText(label, t.x, ly - 1);
+        ctx.shadowBlur = 0;
+      }
+    }
+    function drawProjectile(p) {
+      ctx.shadowColor = p.glow; ctx.shadowBlur = 18;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius * 0.5, 0, Math.PI*2); ctx.fill();
+    }
+    function drawParticles() {
+      for (const p of particles) {
+        if (p.isShockwave) {
+          // גל הדף — טבעת מתרחבת
+          const progress = 1 - (p.life / 0.35);
+          const r = p.shockMaxRadius * progress;
+          const alpha = (1 - progress) * 0.6;
+          ctx.strokeStyle = `rgba(255,200,80,${alpha})`;
+          ctx.lineWidth = 3 * (1 - progress);
+          ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2); ctx.stroke();
+          ctx.strokeStyle = `rgba(255,120,30,${alpha * 0.5})`;
+          ctx.lineWidth = 6 * (1 - progress);
+          ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.85, 0, Math.PI*2); ctx.stroke();
+        } else {
+          p.draw();
+        }
+      }
+    }
+
+    function drawContextMenu() {
+      const r = ctxMenuRect();
+      if (!r) return;
+      const turr = contextMenu.turret;
+      const cfg = TURRET_TYPES[turr.type];
+      const upg = cfg.upgrade;
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 14;
+      ctx.fillStyle = 'rgba(20,20,40,0.96)';
+      const headerH = 20;
+      rRect(r.x, r.y - headerH, CTX_W, CTX_H + headerH, 8); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(116,185,255,0.4)';
+      ctx.lineWidth = 1.5;
+      rRect(r.x, r.y - headerH, CTX_W, CTX_H + headerH, 8); ctx.stroke();
+      // שם מגדל + רמה
+      ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`[Lv.${turr.level}] ${cfg.name}`, r.x + CTX_W/2, r.y - headerH/2);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = 'rgba(20,20,40,0.96)';
+      ctx.beginPath();
+      if (r.above) {
+        ctx.moveTo(turr.x - 8, r.y + CTX_H);
+        ctx.lineTo(turr.x + 8, r.y + CTX_H);
+        ctx.lineTo(turr.x, r.y + CTX_H + 9);
+      } else {
+        ctx.moveTo(turr.x - 8, r.y);
+        ctx.lineTo(turr.x + 8, r.y);
+        ctx.lineTo(turr.x, r.y - 9);
+      }
+      ctx.closePath(); ctx.fill();
+      const btnW = (CTX_W - 12) / 2;
+      const btnH = CTX_H - 8;
+      const btnY = r.y + 4;
+      const ubtnX = r.x + 4;
+      const sbtnX = ubtnX + btnW + 4;
+      const maxed = turr.level >= 3;
+      const nextUpg = turr.level === 1 ? upg : (turr.level === 2 ? cfg.upgrade3 : null);
+      const upgCost = nextUpg ? nextUpg.cost : 0;
+      const canAfford = nextUpg && budget >= upgCost;
+      const upgEnabled = !maxed && canAfford;
+      const upgLabel = maxed ? t('btnMax')
+                     : canAfford ? t('btnUpgrade') + upgCost
+                     : '⬆ $' + upgCost;
+      drawCtxBtn(ubtnX, btnY, btnW, btnH, upgLabel,
+        upgEnabled ? '#27ae60' : (maxed ? '#7f8c8d' : '#c0392b'),
+        upgEnabled);
+      const refund = Math.floor(turr.totalSpent * SELL_REFUND_PCT);
+      drawCtxBtn(sbtnX, btnY, btnW, btnH,
+        t('btnSell') + refund, '#e67e22', true);
+    }
+    function drawCtxBtn(x, y, w, h, label, color, enabled) {
+      ctx.globalAlpha = enabled ? 1 : 0.55;
+      const g = ctx.createLinearGradient(x, y, x, y + h);
+      g.addColorStop(0, color);
+      g.addColorStop(1, shadeColor(color, -25));
+      ctx.fillStyle = g;
+      rRect(x, y, w, h, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+      rRect(x, y, w, h, 5); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(x + 2, y + 2, w - 4, h * 0.45);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3;
+      ctx.fillText(label, x + w/2, y + h/2);
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    }
+    function shadeColor(hex, percent) {
+      const n = parseInt(hex.slice(1), 16);
+      let r = (n >> 16) + percent;
+      let g = ((n >> 8) & 0xff) + percent;
+      let b = (n & 0xff) + percent;
+      r = Math.max(0, Math.min(255, r));
+      g = Math.max(0, Math.min(255, g));
+      b = Math.max(0, Math.min(255, b));
+      return '#' + ((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');
+    }
+
+    function drawTopBar() {
+      const H = 44;
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, 'rgba(20,20,40,0.92)');
+      g.addColorStop(1, 'rgba(13,13,26,0.78)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, CANVAS_W, H);
+      const lg = ctx.createLinearGradient(0, 0, CANVAS_W, 0);
+      lg.addColorStop(0, 'rgba(116,185,255,0)');
+      lg.addColorStop(0.5, 'rgba(116,185,255,0.7)');
+      lg.addColorStop(1, 'rgba(116,185,255,0)');
+      ctx.fillStyle = lg; ctx.fillRect(0, H, CANVAS_W, 1);
+      ctx.textBaseline = 'middle'; ctx.font = 'bold 16px Arial';
+      ctx.textAlign = 'left';
+
+      ctx.shadowColor = '#f1c40f'; ctx.shadowBlur = budgetFlashTimer > 0 ? 12 : 8;
+      ctx.fillStyle = budgetFlashTimer > 0 ? '#e74c3c' : '#f1c40f';
+      ctx.fillText(`💰 $${budget}`, 14, H/2);
+      ctx.shadowBlur = 0;
+
+      const livesColor = livesFlashTimer > 0 ? '#fff'
+                       : lives > 5 ? '#2ecc71' : lives > 2 ? '#f39c12' : '#e74c3c';
+      ctx.shadowColor = livesColor; ctx.shadowBlur = 8;
+      ctx.fillStyle = livesColor;
+      ctx.fillText(`❤️ ${lives}`, 138, H/2);
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#ecf0f1';
+      ctx.fillText(`${t('waveName')} ${waveIdx}`, 218, H/2);
+
+      // ניקוד
+      ctx.shadowColor = '#f1c40f';
+      ctx.shadowBlur = scoreFlashTimer > 0 ? 14 : 6;
+      ctx.fillStyle = scoreFlashTimer > 0 ? '#fff' : '#f1c40f';
+      ctx.fillText(`🏆 ${score.toLocaleString()}`, 308, H/2);
+      ctx.shadowBlur = 0;
+
+      ctx.textAlign = 'right';
+      let status = '';
+      if (phase === 'break') {
+        status = t('statusWait').replace('{wave}', waveIdx + 1).replace('{time}', Math.ceil(breakTimer));
+        ctx.fillStyle = '#74b9ff';
+      } else if (phase === 'spawning' && currentWave) {
+        const icon = currentWave.isBoss ? '🐉' : '🚨';
+        status = (currentWave.isBoss ? t('statusSpawnBoss') : t('statusSpawnNorm')).replace('{label}', currentWave.label).replace('{sp}', spawnedThisWave).replace('{tot}', currentWave.count);
+        ctx.fillStyle = currentWave.isBoss ? '#9b59b6' : '#e74c3c';
+      } else if (phase === 'fighting') {
+        status = t('statusFight').replace('{rem}', enemies.length);
+        ctx.fillStyle = '#e67e22';
+      }
+      ctx.fillText(status, CANVAS_W - 14, H/2);
+
+      // שיא + רמת קושי במרכז
+      ctx.textAlign = 'center'; ctx.font = '12px Arial';
+      ctx.fillStyle = '#95a5a6';
+      const hiText = hiScore > 0 ? `⭐ ${t('record')}: ${hiScore.toLocaleString()}` : '';
+      ctx.fillText(`${t(DIFFICULTIES[difficulty].i18n)}  ·  ${t('killed')}: ${killedCount}  ${hiText}`,
+                   CANVAS_W/2, H/2);
+    }
+
+    function drawGhostPlacement() {
+      if (phase === 'menu' || phase === 'gameover') return;
+      if (mouseX < 0 || mouseY < 0 || mouseX > CANVAS_W || mouseY > CANVAS_H) return;
+      if (contextMenu) return;
+      const cfg = TURRET_TYPES[selectedType];
+      if (!cfg) return;
+      const col = Math.floor(mouseX / TILE);
+      const row = Math.floor(mouseY / TILE);
+      const onPath = PATH_SET.has(`${col},${row}`) || DECO_SET.has(`${col},${row}`);
+      const tooClose = turrets.some(tr => Math.hypot(tr.x - mouseX, tr.y - mouseY) < TURRET_MIN_SPACING);
+      const inTopBar = mouseY < 50;
+      const invalid = onPath || tooClose || inTopBar || budget < cfg.cost;
+
+      // טווח
+      ctx.fillStyle = invalid ? 'rgba(231,76,60,0.06)' : 'rgba(255,255,255,0.04)';
+      ctx.beginPath(); ctx.arc(mouseX, mouseY, cfg.range, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = invalid ? 'rgba(231,76,60,0.35)' : 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(mouseX, mouseY, cfg.range, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ghost sprite — Kenney skins
+      const ghostKeys = { gun: 'manBlue_gun', taser: 'hitman1_gun', mortar: 'hitman1_machine', sniper: 'survivor1_stand', cryo: 'manBlue_machine' };
+      const ghostKey = ghostKeys[selectedType] || 'manBlue_gun';
+      const img = ASSETS[ghostKey];
+      const drawSize = TURRET_SIZE * 2.5;
+      ctx.globalAlpha = invalid ? 0.3 : 0.55;
+      const ghostFilters = {
+        gun: 'none', taser: 'hue-rotate(180deg) saturate(1.5)',
+        mortar: 'hue-rotate(270deg) saturate(1.3)',
+        sniper: 'grayscale(1) brightness(0.6)',
+        cryo: 'hue-rotate(180deg) brightness(1.4)',
+      };
+      ctx.filter = ghostFilters[selectedType] || 'none';
+      const baseGhost = ASSETS['survivor1_stand'];
+      if (baseGhost && baseGhost.complete && baseGhost.naturalWidth > 0) {
+        ctx.drawImage(baseGhost, mouseX - drawSize/2, mouseY - drawSize/2, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = cfg.color;
+        const half = TURRET_SIZE / 2;
+        ctx.fillRect(mouseX - half, mouseY - half, half*2, half*2);
+      }
+      ctx.filter = 'none';
+      ctx.globalAlpha = 1;
+    }
+
+    function drawSearchlights(time) {
+      const t1 = time / 2000;
+      const t2 = time / 2800;
+      const lights = [
+        { x: CANVAS_W * 0.3 + Math.sin(t1) * CANVAS_W * 0.22, y: CANVAS_H * 0.4 + Math.cos(t1 * 0.7) * CANVAS_H * 0.28 },
+        { x: CANVAS_W * 0.7 + Math.cos(t2) * CANVAS_W * 0.2,  y: CANVAS_H * 0.6 + Math.sin(t2 * 0.9) * CANVAS_H * 0.25 },
+      ];
+      for (const l of lights) {
+        const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 150);
+        g.addColorStop(0, 'rgba(255, 250, 150, 0.12)');
+        g.addColorStop(0.6, 'rgba(255, 250, 150, 0.04)');
+        g.addColorStop(1, 'rgba(255, 250, 150, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(l.x, l.y, 150, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawFireZones() {
+      for (const fz of fireZones) {
+        const alpha = Math.min(0.4, fz.duration / 180 * 0.4);
+        const flicker = 0.85 + Math.sin(fz.duration * 0.3) * 0.15;
+        const g = ctx.createRadialGradient(fz.x, fz.y, 0, fz.x, fz.y, fz.radius);
+        g.addColorStop(0, `rgba(255, 100, 0, ${alpha * flicker})`);
+        g.addColorStop(0.5, `rgba(255, 60, 0, ${alpha * 0.6 * flicker})`);
+        g.addColorStop(1, 'rgba(255, 40, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(fz.x, fz.y, fz.radius, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    function drawChainLightnings() {
+      for (const cl of chainLightnings) {
+        ctx.globalAlpha = cl.life / 0.2;
+        ctx.strokeStyle = '#7fdbff';
+        ctx.shadowColor = '#48dbfb'; ctx.shadowBlur = 16;
+        ctx.lineWidth = 2.5;
+        // jagged lightning
+        ctx.beginPath();
+        const dx = cl.x2 - cl.x1, dy = cl.y2 - cl.y1;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(4, Math.floor(dist / 12));
+        ctx.moveTo(cl.x1, cl.y1);
+        for (let i = 1; i < steps; i++) {
+          const frac = i / steps;
+          const mx = cl.x1 + dx * frac + (Math.random() - 0.5) * 12;
+          const my = cl.y1 + dy * frac + (Math.random() - 0.5) * 12;
+          ctx.lineTo(mx, my);
+        }
+        ctx.lineTo(cl.x2, cl.y2);
+        ctx.stroke();
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+    }
+
+    // ── מערכת מזג אוויר ──
+    const raindrops = [];
+    const MAX_RAIN = 200;
+
+    function updateRain(dt) {
+      // הוסף טיפות
+      while (raindrops.length < MAX_RAIN) {
+        raindrops.push({
+          x: Math.random() * (CANVAS_W + 100) - 50,
+          y: Math.random() * CANVAS_H - CANVAS_H,
+          speed: 900 + Math.random() * 600,
+          length: 15 + Math.random() * 25,
+          alpha: 0.2 + Math.random() * 0.3,
+        });
+      }
+      for (let i = raindrops.length - 1; i >= 0; i--) {
+        const r = raindrops[i];
+        r.y += r.speed * dt;
+        r.x -= r.speed * dt * 0.15; // זווית אלכסונית
+        if (r.y > CANVAS_H + 20) {
+          r.y = -r.length;
+          r.x = Math.random() * (CANVAS_W + 100) - 50;
+        }
+      }
+    }
+
+    function drawRain() {
+      ctx.lineWidth = 1.0;
+      for (const r of raindrops) {
+        ctx.strokeStyle = `rgba(220,235,255,${r.alpha})`;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.length * 0.15, r.y + r.length);
+        ctx.stroke();
+      }
+      // ערפל גשם אטמוספרי קל
+      ctx.fillStyle = 'rgba(80,100,130,0.1)';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    }
+
+    function drawNightOverlay() {
+      // שימוש ב-multiply נותן תחושת לילה ריאליסטית בלי למחוק צבעים
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = '#10142b'; // כחול עמוק לילה
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawMuzzleFlashLights() {
+      // תאורת screen כדי להאיר באמת את סביבת הנשק בחושך
+      ctx.globalCompositeOperation = 'screen';
+      for (const t of turrets) {
+        if (t.muzzleFlash > 0.1) {
+          ctx.save();
+          const grd = ctx.createRadialGradient(t.x, t.y, 10, t.x, t.y, 120);
+          grd.addColorStop(0, `rgba(255,180,50,${t.muzzleFlash * 0.8})`);
+          grd.addColorStop(1, 'rgba(255,150,0,0)');
+          ctx.fillStyle = grd;
+          ctx.beginPath(); ctx.arc(t.x, t.y, 120, 0, Math.PI*2); ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawBossWarning(dt) {
+      if (bossWarningTimer <= 0) return;
+      bossWarningTimer -= dt;
+      const alpha = Math.abs(Math.sin(bossWarningTimer * 4)) * Math.min(1, bossWarningTimer);
+      ctx.save();
+      ctx.fillStyle = `rgba(231,76,60,${alpha * 0.15})`;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.font = 'bold 42px monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = `rgba(231,76,60,${alpha})`;
+      ctx.shadowColor = '#e74c3c'; ctx.shadowBlur = 30;
+      ctx.fillText('⚠ WARNING: BOSS APPROACHING ⚠', CANVAS_W/2, CANVAS_H/2);
+      ctx.font = 'bold 20px monospace';
+      ctx.fillStyle = `rgba(241,196,15,${alpha * 0.9})`;
+      const mapName = selectedMapId === 'cellblock' ? 'THE PHANTOM' : (selectedMapId === 'warden' ? 'RIOT MASTER' : 'THE BRUISER');
+      ctx.fillText(mapName, CANVAS_W/2, CANVAS_H/2 + 40);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    function render(time) {
+      // Screen shake
+      ctx.save();
+      if (screenShakeTimer > 0) {
+        const shakeX = (Math.random() - 0.5) * screenShakeIntensity;
+        const shakeY = (Math.random() - 0.5) * screenShakeIntensity;
+        ctx.translate(shakeX, shakeY);
+      }
+
+      drawFloor();
+      drawSearchlights(time);
+      drawFireZones();
+      drawExitWarning(time);
+      drawMarkers(time);
+      for (const t of turrets) drawTurretRange(t);
+      for (const e of enemies) drawEnemy(e, time);
+      for (const t of turrets) drawTurretBody(t);
+      // טבעת בחירה למגדל נבחר
+      if (selectedTurret && turrets.includes(selectedTurret)) {
+        const st = selectedTurret;
+        ctx.strokeStyle = '#74b9ff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.shadowColor = '#74b9ff'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(st.x, st.y, TURRET_SIZE + 8, 0, Math.PI*2); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.setLineDash([]);
+        // show range
+        ctx.fillStyle = 'rgba(116,185,255,0.05)';
+        const eff = effCfg(st);
+        ctx.beginPath(); ctx.arc(st.x, st.y, eff.range, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = 'rgba(116,185,255,0.2)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(st.x, st.y, eff.range, 0, Math.PI*2); ctx.stroke();
+      }
+      for (const p of projectiles) drawProjectile(p);
+      drawParticles();
+      drawChainLightnings();
+      drawGhostPlacement();
+
+      // ── Weather Effects (DISABLED) ──
+      // const weather = MAPS[selectedMapId] ? MAPS[selectedMapId].weather : 'day';
+      // if (weather === 'night') {
+      //   drawNightOverlay();
+      //   drawMuzzleFlashLights();
+      // } else if (weather === 'rain') {
+      //   drawRain();
+      // }
+
+      drawWarningBands();
+      drawTopBar();
+      drawContextMenu();
+
+      ctx.restore(); // end screen shake
+
+      // Boss warning (מעל השייק כדי שלא יהיה מטלטל)
+      const rawDt = 1/60;
+      drawBossWarning(rawDt);
+    }
+
+    let lastTime = 0;
+    let gameSpeed = 1;
+    function gameLoop(ts) {
+      const rawDt = Math.min((ts - lastTime) / 1000, 0.05);
+      lastTime = ts;
+      const dt = rawDt * gameSpeed;
+      // עדכון screen shake
+      if (screenShakeTimer > 0) {
+        screenShakeTimer -= rawDt;
+        screenShakeIntensity = Math.max(0, screenShakeIntensity - rawDt * 3);
+      }
+      // עדכון גשם תמיד
+      const weather = MAPS[selectedMapId] ? MAPS[selectedMapId].weather : 'day';
+      if (weather === 'rain') updateRain(dt);
+      update(dt);
+      render(ts);
+      // רענון פאנל צד רק אם מגדל נמכר
+      if (selectedTurret && !turrets.includes(selectedTurret)) updateTowerPanel(null);
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(ts => { lastTime = ts; requestAnimationFrame(gameLoop); });
+
+    // ── Admin Panel ──
+    document.getElementById('adminToggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const p = document.getElementById('adminButtons');
+      p.style.display = window.getComputedStyle(p).display === 'none' ? 'block' : 'none';
+    });
+    document.getElementById('adminCash').addEventListener('click', () => { budget += 1000; });
+    document.getElementById('adminLives').addEventListener('click', () => { lives += 50; });
+    document.getElementById('adminXp').addEventListener('click', () => { profile.xp += 5000; saveProfile(); });
+    document.getElementById('adminWave').addEventListener('click', () => {
+      enemies.length = 0; spawnedThisWave = Infinity;
+      phase = 'fighting'; // triggers wave advance
+    });
+    document.getElementById('adminSpeed').addEventListener('click', () => {
+      const speeds = [1, 2, 4];
+      const idx = (speeds.indexOf(gameSpeed) + 1) % speeds.length;
+      gameSpeed = speeds[idx];
+      document.getElementById('adminSpeed').textContent = `Speed: x${gameSpeed}`;
+    });
+    updateBuildMenuUI();
+    updateHiScoreDisplay();
+
+
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      currentLang = e.target.value;
+      localStorage.setItem('prison-lang', currentLang);
+      applySettings();
+      if (!document.getElementById('skillTreeModal').classList.contains('hidden')) {
+        renderSkillTree();
+      }
+    });
+    document.getElementById('fxSelect').addEventListener('change', (e) => {
+      fxQuality = e.target.value;
+      localStorage.setItem('prison-fx', fxQuality);
+    });
+    applySettings();
+
+    // פרופיל
+    document.getElementById('openProfileBtn').addEventListener('click', () => {
+      updateProfileUI();
+      document.getElementById('profileModal').classList.remove('hidden');
+    });
+    document.getElementById('closeProfileBtn').addEventListener('click', () => {
+      document.getElementById('profileModal').classList.add('hidden');
+    });
+
+    // חזרה לתפריט מתוך הגדרות
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      document.getElementById('langSelect').value = currentLang;
+      document.getElementById('fxSelect').value = fxQuality;
+      document.getElementById('settingsBackBtn').style.display = phase !== 'menu' ? 'inline-block' : 'none';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+    document.getElementById('settingsBackBtn').addEventListener('click', () => {
+      backToMainMenu();
+    });
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').textContent = t(isMuted ? 'soundOff' : 'soundOn');
+      if (!isMuted) playSound('ui');
+    });
+
+    // Volume
+    const volSlider = document.getElementById('volumeSlider');
+    volSlider.value = gameVolume;
+    volSlider.addEventListener('input', (e) => {
+      gameVolume = parseFloat(e.target.value);
+      localStorage.setItem('prison_volume', String(gameVolume));
+    });
+
+    // Map selector init
+    renderMapSelector();
+
+    // ── Skill Tree ──
+    const SKILL_DEFS = [
+      { key: 'economy', icon: '💰', nameKey: 'skillEconomy', descKey: 'skillEconomyDesc', costs: [500, 1500, 3000] },
+      { key: 'shock',   icon: '⚡', nameKey: 'skillShock',   descKey: 'skillShockDesc',   costs: [800, 2000, 4000] },
+      { key: 'napalm',  icon: '🔥', nameKey: 'skillNapalm',  descKey: 'skillNapalmDesc',  costs: [1000, 2500, 5000] },
+      { key: 'bounty',  icon: '🎯', nameKey: 'skillBounty',  descKey: 'skillBountyDesc',  costs: [600, 1800, 3500] },
+      { key: 'interest',icon: '🏦', nameKey: 'skillInterest',descKey: 'skillInterestDesc',costs: [700, 2000, 4000] },
+      { key: 'piercing',icon: '💥', nameKey: 'skillPiercing',descKey: 'skillPiercingDesc',costs: [900, 2200, 4500] },
+    ];
+
+    function renderSkillTree() {
+      document.getElementById('skillTreeTitle').textContent = t('skillTree');
+      document.getElementById('skillXpDisplay').textContent = `⭐ XP: ${profile.xp.toLocaleString()}`;
+      const container = document.getElementById('skillCardsContainer');
+      container.innerHTML = '';
+      for (const skill of SKILL_DEFS) {
+        const lvl = profile.skills[skill.key] || 0;
+        const maxed = lvl >= 3;
+        const cost = maxed ? 0 : skill.costs[lvl];
+        const canAfford = !maxed && profile.xp >= cost;
+
+        const card = document.createElement('div');
+        card.className = 'skill-card';
+
+        const lvlDots = Array.from({length: 3}, (_, i) =>
+          `<span style="color:${i < lvl ? '#2ecc71' : '#555'}; font-size:14px;">●</span>`
+        ).join(' ');
+
+        card.innerHTML = `
+          <div class="skill-icon">${skill.icon}</div>
+          <div class="skill-info">
+            <div class="skill-name">${t(skill.nameKey)}</div>
+            <div class="skill-desc">${t(skill.descKey)}</div>
+            <div class="skill-lvl">${lvlDots} ${lvl}/3</div>
+          </div>
+        `;
+
+        const btn = document.createElement('button');
+        btn.className = 'skill-upgrade-btn';
+        if (maxed) {
+          btn.textContent = t('skillMaxed');
+          btn.disabled = true;
+        } else {
+          btn.textContent = `${t('skillUpgrade')} (${cost} XP)`;
+          btn.disabled = !canAfford;
+          if (canAfford) {
+            btn.addEventListener('click', () => {
+              profile.xp -= cost;
+              profile.skills[skill.key]++;
+              saveProfile();
+              playSound('ui');
+              renderSkillTree();
+            });
+          }
+        }
+        card.appendChild(btn);
+        container.appendChild(card);
+      }
+    }
+
+    document.getElementById('openSkillTreeBtn').addEventListener('click', () => {
+      playSound('ui');
+      renderSkillTree();
+      document.getElementById('skillTreeModal').classList.remove('hidden');
+    });
+    document.getElementById('closeSkillTreeBtn').addEventListener('click', () => {
+      document.getElementById('skillTreeModal').classList.add('hidden');
+    });
+
+  </script>
+</body>
+</html>
